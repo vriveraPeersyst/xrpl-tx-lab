@@ -1,6 +1,6 @@
 {
  "name": "fixCleanup3_6_0",
- "fetchedAt": "2026-11-29T09:10:05.217Z",
+ "fetchedAt": "2026-11-30T09:10:45.318Z",
  "summary": {
   "status": "in development",
   "prs": 2,
@@ -9,9 +9,9 @@
   "issues": 0,
   "proposals": 0,
   "branches": [],
-  "lastActivity": "2026-11-28T08:03:03Z",
+  "lastActivity": "2026-11-29T22:48:45Z",
   "lastMerged": "2026-11-04T00:03:39Z",
-  "totalComments": 32
+  "totalComments": 33
  },
  "release": {},
  "prs": [
@@ -22,7 +22,7 @@
    "state": "open",
    "author": "muhammadsalah",
    "createdAt": "2026-11-09T17:30:44Z",
-   "updatedAt": "2026-11-28T08:03:03Z",
+   "updatedAt": "2026-11-29T22:48:45Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -158,6 +158,12 @@
      "state": "COMMENTED",
      "date": "2026-11-28T08:03:02Z",
      "body": "### 🔵 Needs a closer look\n\nThe UNREACHABLE description names the expected integral operands rather than the unexpected negative or fractional operands, violating the documented contract-naming rule.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>2 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Forward the caller&#39;s source location through withRoundingVault](https://github.com/XRPLF/rippled/pull/8708#discussion_r4725882226)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Describe the rejected operand condition in the UNREACHABLE message](https://github.com/XRPLF/rippled/pull/8708#discussion_r4725882211)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "hmalinski",
+     "state": "APPROVED",
+     "date": "2026-11-29T22:48:45Z",
+     "body": "Thanks @muhammadsalah for the updates and for your patience. Both points from my earlier review are addressed at `e62e141`.\n\n1. **Clawback.** With `fixCleanup3_6_0` enabled, all six conversion calls in `assetsToClawback` pass `VaultRounding::FavorVault`, including the all-shares path with `fixCleanup3_1_3` off. The IOU helpers still use the legacy arithmetic path. The amendment also enables by-amount share truncation even with `fixCleanup3_4_0` off. If an issuer clawback from a non-empty vault rounds the recovery to zero, it returns `tecPRECISION_LOSS` before debiting the vault or moving shares. `testClawbackRecoveryFavorsVault` checks the 100-assets/3-shares example with the amendment on and off, and `testClawbackAllSharesRoundsDownWithoutFix313` covers the older branch.\n2. **Helper tests.** `testWithdrawWithUnrealizedLoss` covers XRP and MPT with nonzero `LossUnrealized`, nonzero payouts, and both `WaiveUnrealizedLoss` values.\n\nAll 17 vault suites (including `InvariantsVault`) plus `LoanRounding` passed with `xrpld --unittest` on Linux Release builds of `e62e141`. Forcing legacy clawback rounding made `testClawbackRecoveryFavorsVault` fail. Disabling the zero-recovery guard made `testClawbackZeroRecoveryRejected` return `tecINVARIANT_FAILED` instead of `tecPRECISION_LOSS`.\n\nTwo non-blocking suggestions.\n\n- `6169fb2` dropped `testWithdrawSharesTruncatedWithoutFix340` and `testClawbackSharesTruncatedWithoutFix340`. The remaining by-amount round-trip tests run `fixCleanup3_6_0` with `fixCleanup3_4_0` off on an IOU vault, so restoring one of the MPT cases would directly cover by-amount share truncation for an integral asset under that combination.\n- With `fixCleanup3_1_3` off, the all-shares conversion overflow now returns `tecPATH_DRY` when `fixCleanup3_6_0` is on (`tefEXCEPTION` when it's off). The test covers both outcomes. A sentence in the API changelog entry would make the result-code change visible."
     }
    ],
    "reviewCommentsList": [

@@ -1,12 +1,12 @@
 {
  "name": "fixBatchV1_2",
- "fetchedAt": "2026-11-29T09:09:08.248Z",
+ "fetchedAt": "2026-11-30T09:09:43.716Z",
  "summary": {
   "status": "in development",
-  "prs": 8,
-  "open": 7,
-  "merged": 1,
-  "issues": 0,
+  "prs": 6,
+  "open": 6,
+  "merged": 0,
+  "issues": 2,
   "proposals": 3,
   "branches": [
    "a1q123456/support-lending-in-batch",
@@ -22,10 +22,9 @@
    "mvadari/batch-signer-check-cleanup",
    "ripple/custody-old-batch-cmpt"
   ],
-  "lastActivity": "2026-11-25T21:19:18Z",
-  "lastMerged": "2026-11-11T23:46:18Z",
+  "lastActivity": "2026-11-29T19:01:35Z",
   "release": "3.4.1",
-  "totalComments": 477
+  "totalComments": 260
  },
  "release": {
   "version": "3.4.1",
@@ -35,122 +34,13 @@
  },
  "prs": [
   {
-   "number": 8743,
-   "title": "refactor: Remove redundant BatchSigner checks from Batch preflight",
-   "url": "https://github.com/XRPLF/rippled/pull/8743",
-   "state": "open",
-   "author": "mvadari",
-   "createdAt": "2026-11-20T17:16:00Z",
-   "updatedAt": "2026-11-25T21:19:18Z",
-   "closedAt": null,
-   "labels": [],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-11-20T17:18:52Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8743?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#issuecomment-7045918835"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nRemove the separate duplicate, unsorted, and outer-account checks from the BatchSigner loop in `Batch::preflightSigValidated`. The required-signer membership check after them already rejects all three cases.\n\n## Context of Change\n\nThe membership walk requires each signer to be the next entry in the sorted, de-duplicated list of required signers. That list never contains the outer account. An unsorted signer, a duplicate signer, or the outer account therefore fails the walk with the same `temBAD_SIGNER` result. The removed checks only added specific log messages.\n\nA zero signer is the one exception. A zero `Delegate` on an inner transaction makes zero a required signer, so an explicit check still rejects a zero BatchSigner with `temBAD_SIGNER`.\n\nNo result code changes, so no amendment is needed.\n\n## API Impact\n\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\n## Test Plan\n\nExisting `xrpl.app.Batch` tests for unsorted signers, duplicate signers, and the outer account as signer expect `temBAD_SIGNER`. A new case in `testBatchDelegateConsent` covers an inner transaction delegated to the zero account with a matching zero BatchSigner; it fails with `tefBAD_AUTH` without the zero-signer check. `xrpl.app.Batch` passes locally.",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "XRPLF:mvadari/batch-signer-check-cleanup",
-   "additions": 50,
-   "deletions": 20,
-   "changedFiles": 2,
-   "commits": 4,
-   "reviewComments": 3,
-   "reviews": [
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-20T17:17:06Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-11-20T17:42:30Z",
-     "body": "### 🟡 Changes recommended\n\nRemoving the zero-initialized sentinel allows a zero delegate with a matching BatchSigner to bypass the expected temBAD_SIGNER rejection, requiring an explicit zero-signer check and a regression test.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nSimplifies Batch signer validation in `libxrpl` by relying on the existing required-signer membership check instead of separate validation checks.\n\n**Changes:**\n- Removes explicit duplicate, ordering, and outer-account checks and their debug messages.\n- Updates the comment to explain how exact membership matching handles these cases.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies the signer loop in `Batch::preflightSigValidated` and documents the remaining validation. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "dangell7",
-     "state": "COMMENTED",
-     "date": "2026-11-25T20:00:59Z",
-     "body": ""
-    },
-    {
-     "author": "dangell7",
-     "state": "APPROVED",
-     "date": "2026-11-25T20:23:05Z",
-     "body": "Looks good, approving on the condition that the zero signer check from the thread goes in."
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-25T20:53:42Z",
-     "body": ""
-    },
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-25T20:55:48Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-11-25T21:00:05Z",
-     "body": "### 🟢 Approval recommended\n\nNo active review issues were identified in the Batch signer validation simplification.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144)\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-25T21:03:19Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-11-25T21:19:18Z",
-     "body": "### 🟢 Approval recommended\n\nThe Batch signer validation simplification has no active review issues.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "Copilot",
-     "date": "2026-11-20T17:42:29Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Removing the zero-initialized sentinel also removes the `temBAD_SIGNER` rejection for account ID zero. An inner transaction with an explicit zero `sfDelegate` puts zero in `requiredSigners`, allowing a matching BatchSigner through this preflight; cryptographic verification does not reject the account/key mismatch. Keep an explicit zero-signer rejection and add a regression test for a zero delegate with a matching signer to preserve result-code compatibility.",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144"
-    },
-    {
-     "author": "dangell7",
-     "date": "2026-11-25T20:00:59Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Confirmed, this changes a result code. A zero `Delegate` on an inner txn makes zero a required signer, since `preflight1` only rejects `Delegate == Account`, so a matching zero BatchSigner now passes preflight and fails `checkSign` in preclaim with `tefBAD_AUTH` instead of `temBAD_SIGNER`. Nothing reaches the ledger either way, but the description says no result code changes. I'd keep an explicit `signerAccount == beast::kZero` check that returns `temBAD_SIGNER` and add a test with an inner delegated to the zero account.",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700185504"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-25T20:53:42Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Fixed in 64989ae71e.",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700747018"
-    }
-   ]
-  },
-  {
    "number": 8505,
    "title": "feat: Accept a JSON-RPC 2.0 batch from API version 3",
    "url": "https://github.com/XRPLF/rippled/pull/8505",
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-10-06T00:38:42Z",
-   "updatedAt": "2026-11-23T20:48:44Z",
+   "updatedAt": "2026-11-29T19:01:35Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -213,19 +103,25 @@
      "date": "2026-10-25T17:15:36Z",
      "body": "@xrplf-bot Please review",
      "url": "https://github.com/XRPLF/rippled/pull/8505#issuecomment-6400678415"
+    },
+    {
+     "author": "bthomee",
+     "date": "2026-11-29T18:43:17Z",
+     "body": "@xrplf-bot please review",
+     "url": "https://github.com/XRPLF/rippled/pull/8505#issuecomment-7260705423"
     }
    ],
-   "body": "## High Level Overview of Change\n\nA top-level JSON array is the batch form the specification defines, accepted from API version 3. Each entry is a request in its own right, nesting its parameters as a lone request does and correlating by its own `id`. The answer is an array of one reply per entry at HTTP 200, as the `method: \"batch\"` form answers. All entries of one body must name the same `api_version`, or name none and inherit the body's, and a body whose entries name two different versions the server serves is refused whole. For a top-level array the first entry naming a served version of 3 or above decides the version, and for a `method: \"batch\"` body the first entry naming a served version does, wherever that entry sits; a `method: \"batch\"` body may also name the version at its own top level, which then decides. An entry naming a version the server does not serve beside one naming a served version is answered in place, in the body's envelope, with `-32606`. A batch holds at most 100 entries, in either form and at every API version: a body with more entries is answered HTTP 400 with `Batch has too many entries`, as a version 3 error object or as a plain text body below version 3, before any entry is dispatched. One body has one version, found wherever dispatch would find it, which is what lets the limit read one version.\n\nCloses #7202.\n\n## Context of Change\n\nRefusing a mixed body is a break a version 1 or 2 client can see, recorded as such in `API-CHANGELOG.md`, with two more the changelog states. A `method: \"batch\"` body whose entries name different served versions is served today, each entry at its own version, and is refused from now on. A `method: \"batch\"` body naming at its own top level a version the server does not serve is refused with `invalid_API_version`, where it was served at version 1 as if it had named none. A `method: \"batch\"` body whose top level names a version its entries disagree with is refused, where the top-level value was ignored and each entry was served at the version it named. One whose entries agree, with each other and with any top-level version, and holds 100 entries or fewer keeps working. A body refused before it has named a version is answered as version 1, so neither a malformed `params` nor the first entry decides the shape of the refusal.\n\nFive conditions reject a whole array: empty, over the limit, holding nothing that could be a request, naming no served version of 3 or above, and naming two different served versions across its entries. Four answer one specification error object with a null `id`, an array naming none; an array holding nothing that could be a request answers one such object per entry, as the specification shows. Each reaches every API version, since no earlier version accepts an array.\n\n## API Impact\n\n- [x] Public API: New feature (new methods and/or new fields)\n- [x] Public API: Breaking change (in general, breaking changes should only impact the next api_version)",
+   "body": "## High Level Overview of Change\n\nAPI version 3 (beta, needs `[beta_rpc_api]`) serves a JSON-RPC (HTTP) request body that is a JSON array as a JSON-RPC 2.0 batch. Each entry is a request of its own, with its own `id` and its arguments in `params` as in a lone request. The reply is an array at HTTP 200 with one response object for each entry, in the order of the request.\n\nAn array that the server cannot serve as a batch gets a JSON-RPC error object at HTTP 400, at every API version.\n\nStack: after #8504.\nPosition: 26 of 30\n\n## Context of Change\n\nReach: a JSON-RPC (HTTP) body that is a JSON array. The server serves it as a batch only when an entry names API version 3, a beta version that needs `[beta_rpc_api]`. Each other array gets the error object, at every API version.\n\n- One batch is served at one API version. One entry or more must name `api_version` 3 or above, in its `params` or at its top level, and the server must serve that version. An entry that names no version is served at it.\n- An array holds at most 100 entries (`rpc::tuning::kMaxBatchEntries`, the limit of a `method: \"batch\"` request). The count is checked before an entry is read.\n- An array that is refused as a whole gets one error object with a null `id`, and is charged as a malformed request: `Request is empty`, `Batch has too many entries`, `Batch requires API version 3 or above`, `Batch entries name different versions` (code -32600, the reason in `data`), and `invalid_API_version` (code -32606) when the array names a version only in entries whose version the server does not serve.\n- An entry that is not a JSON object gets -32600 with `Request is not a JSON object` in its place in the reply, and an entry that names a version that the server does not serve gets -32606. An array in which no entry is an object gets HTTP 400 and one error object for each entry. Each such entry is charged.\n- An entry with no `id` gets a response object with a null `id`.\n- A batch from a sender at the drop threshold gets one `Server is overloaded` entry (-32604) for each entry, as a `method: \"batch\"` request does. The reply array has the size of the request array.\n- `ServerHandler.cpp`: `parseBody` passes an array on. `screenBody` finds the form of a body, `BodyForm` (`Lone`, `MethodBatch`, `ArrayBatch`). The request loop serves the entries of the two batch forms. `RequestForm` gets the value `ArrayEntry`: the arguments and the admin login of the entry are in `params`, and the entry can name its API version at its top level too. `BodyShape::status` is the HTTP status of a batch reply.\n- The error object for a `method: \"batch\"` request that is refused as a whole at version 3 is in #8503. This change adds only the array form.\n\n### Tests\n\n- Suite `ApiVersion3` (2 cases): each entry of an array in the two orders; a server with no `[beta_rpc_api]`. The overload case sends the two batch forms.\n- Suite `RequestScreening`: the array rows in the table of unread bodies, each with its charge, and \"An array with no JSON object gets one error object for each entry\" below and at the drop threshold.\n- Suite `SecretCanary` sends each command in an array. Two lines of `testRPCRequests` in the suite `ServerStatus` have these replies.\n\n## API Impact\n\n- [x] Public API: New feature (new methods and/or new fields)\n- [x] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n\n`API-CHANGELOG.md` has one entry under \"Breaking changes in 3.6.0\" (the reply to an array that the server cannot serve) and one entry under \"Additions in 3.6.0\".",
    "merged": false,
    "mergedAt": null,
    "draft": false,
    "base": "bthomee/rpc-20-websocket-envelope",
    "head": "XRPLF:bthomee/rpc-21-batch",
-   "additions": 1303,
-   "deletions": 116,
-   "changedFiles": 5,
+   "additions": 416,
+   "deletions": 69,
+   "changedFiles": 9,
    "commits": 1,
-   "reviewComments": 22,
+   "reviewComments": 24,
    "reviews": [
     {
      "author": "copilot-pull-request-reviewer[bot]",
@@ -502,6 +398,18 @@
      "state": "APPROVED",
      "date": "2026-11-23T20:48:44Z",
      "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "CHANGES_REQUESTED",
+     "date": "2026-11-29T18:43:00Z",
+     "body": "Found 1 blocking issue — see inline."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-29T19:01:34Z",
+     "body": "### 🟡 Changes recommended\n\nThe changelog incorrectly promises -32604 for every entry, omitting earlier rejections that return -32600 for non-object entries or -32606 for unsupported API versions.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Clarify overload error behavior for earlier rejections](https://github.com/XRPLF/rippled/pull/8505#discussion_r4732726070) · New\n</details>\n\n<sub>Review effort: Balanced</sub>"
     }
    ],
    "reviewCommentsList": [
@@ -658,17 +566,31 @@
      "path": "src/xrpld/rpc/detail/ServerHandler.cpp",
      "body": "Done, see a685df8d4d. The version scan now records a mismatch instead of refusing in place, and after the scan the entry count is checked first and the mismatch second, so a body over the limit answers `Batch has too many entries` whatever its entries name; the changelog states the order.",
      "url": "https://github.com/XRPLF/rippled/pull/8505#discussion_r4371666979"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-11-29T18:43:00Z",
+     "path": "src/xrpld/rpc/detail/ServerHandler.cpp",
+     "body": "🔴 High — **Scalar JSON bodies (e.g. `42`, `\"x\"`, `true`) no longer rejected, reach object-only API**\n\nJSON scalars bypass parseBody() validation, causing crashes in screenBody(). Reject non-objects and non-arrays:\n\n```suggestion\n    if (!body.isObject() && !body.isArray())\n        return fixed(kRequestIsNotObject);\n\n    return body;\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/8505#discussion_r4732658289"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-11-29T19:01:34Z",
+     "path": "API-CHANGELOG.md",
+     "body": "This promises -32604 for every entry, but `testSpecBatchOverload` expects -32600 for a non-object entry, and `processRequest` rejects unsupported API versions with -32606 before checking overload. Qualify this statement so clients know that earlier rejections retain their own errors.",
+     "url": "https://github.com/XRPLF/rippled/pull/8505#discussion_r4732726070"
     }
    ]
   },
   {
    "number": 8496,
-   "title": "fix: Keep the connection's identity for every entry of a batch",
+   "title": "fix: Read X-User and forwarded-for for each batch entry",
    "url": "https://github.com/XRPLF/rippled/pull/8496",
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-10-06T00:38:22Z",
-   "updatedAt": "2026-11-23T20:39:57Z",
+   "updatedAt": "2026-11-29T18:59:57Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -719,19 +641,25 @@
      "date": "2026-10-24T19:36:37Z",
      "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
      "url": "https://github.com/XRPLF/rippled/pull/8496#issuecomment-6388636019"
+    },
+    {
+     "author": "bthomee",
+     "date": "2026-11-29T18:43:05Z",
+     "body": "@xrplf-bot please review",
+     "url": "https://github.com/XRPLF/rippled/pull/8496#issuecomment-7260702781"
     }
    ],
-   "body": "## High Level Overview of Change\n\n`X-User` and the forwarded-for address are assigned by the connection's header, so they belong to the connection rather than to one entry of a `method: \"batch\"` body. The loop clears them in place for an entry whose own role is neither identified nor proxied, and a `std::string_view` shortened in place stays shortened, so the first such entry decides them for every entry after it. A later entry's role is read from that same value, so it is demoted along with the username.\n\nCloses #7502.\n\n## Context of Change\n\nRead them into two entry-scoped views instead and hand those to the handler's context, so the clearing reaches only the entry it belongs to. A lone request is unaffected, there being no entry after it.\n\nWhat a client can observe: a body whose first entry presents admin credentials made the second report no username, where the same entry sent alone reports the connection's. Every entry of one body now reports the role and username it would report alone.\n\n## API Impact\n\nNone. No public API method, `libxrpl` interface or peer protocol message changes in this PR.",
+   "body": "## High Level Overview of Change\n\nEach entry of a `method: \"batch\"` body is served with the `X-User` and forwarded-for values of the connection that its own role permits. `processRequest` reads them into two entry-scoped views and gives those views to the handler's context. The two parameters of `processRequest` are `const`.\n\nCloses #7502.\n\nStack: after #8495.\nPosition: 16 of 30\n\n## Context of Change\n\nReach: only a `method: \"batch\"` body on a connection from a `secure_gateway` address, in which one entry is served with the admin role. No other connection is affected.\n\n`X-User` and the forwarded-for address come from the headers of the connection, so they are the same for each entry of one body. Each entry of one body reports the role and the user name that it reports when sent alone. A lone request is not affected.\n\n### Tests\n\nSuite `RequestScreening`, \"Each batch entry reads the headers of the connection by its own role\".\n\n## API Impact\n\nNo box applies: the change is a bug fix of a reply, and it is not in `libxrpl`. `API-CHANGELOG.md` has one entry under \"Bugfixes in 3.6.0\".",
    "merged": false,
    "mergedAt": null,
    "draft": false,
    "base": "bthomee/rpc-11-unread-body-reasons",
    "head": "XRPLF:bthomee/rpc-12-batch-identity",
-   "additions": 79,
-   "deletions": 11,
+   "additions": 67,
+   "deletions": 12,
    "changedFiles": 3,
    "commits": 1,
-   "reviewComments": 2,
+   "reviewComments": 3,
    "reviews": [
     {
      "author": "ripple-ai-reviewer[bot]",
@@ -918,6 +846,18 @@
      "state": "APPROVED",
      "date": "2026-11-23T20:39:56Z",
      "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-29T18:34:31Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-29T18:59:56Z",
+     "body": "### 🟡 Changes recommended\n\nThe new public RPC behavior entry must move from the 3.6.0 bugfixes section to an Unreleased/Bugfixes section to comply with the changelog requirement.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Add the RPC behavior entry under Unreleased](https://github.com/XRPLF/rippled/pull/8496#discussion_r4732720187) · New\n</details>\n\n<sub>Review effort: Balanced</sub>"
     }
    ],
    "reviewCommentsList": [
@@ -934,6 +874,122 @@
      "path": "src/xrpld/rpc/detail/ServerHandler.cpp",
      "body": "Right. The batch now also carries `X-Forwarded-For`, and the second `ping` is asserted to report that address in `ip` beside the kept `X-User`.",
      "url": "https://github.com/XRPLF/rippled/pull/8496#discussion_r4193123055"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-11-29T18:59:56Z",
+     "path": "API-CHANGELOG.md",
+     "body": "The new public RPC behavior entry is under `Bugfixes in 3.6.0`, but `src/xrpld/rpc/AGENTS.md:5` requires new API changes under `## Unreleased` and explicitly says to create that section above the latest version heading when it is absent. Please move this entry into an `Unreleased` / `Bugfixes` section to follow that requirement.",
+     "url": "https://github.com/XRPLF/rippled/pull/8496#discussion_r4732720187"
+    }
+   ]
+  },
+  {
+   "number": 8743,
+   "title": "refactor: Remove redundant BatchSigner checks from Batch preflight",
+   "url": "https://github.com/XRPLF/rippled/pull/8743",
+   "state": "open",
+   "author": "mvadari",
+   "createdAt": "2026-11-20T17:16:00Z",
+   "updatedAt": "2026-11-25T21:19:18Z",
+   "closedAt": null,
+   "labels": [],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-11-20T17:18:52Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8743?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#issuecomment-7045918835"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nRemove the separate duplicate, unsorted, and outer-account checks from the BatchSigner loop in `Batch::preflightSigValidated`. The required-signer membership check after them already rejects all three cases.\n\n## Context of Change\n\nThe membership walk requires each signer to be the next entry in the sorted, de-duplicated list of required signers. That list never contains the outer account. An unsorted signer, a duplicate signer, or the outer account therefore fails the walk with the same `temBAD_SIGNER` result. The removed checks only added specific log messages.\n\nA zero signer is the one exception. A zero `Delegate` on an inner transaction makes zero a required signer, so an explicit check still rejects a zero BatchSigner with `temBAD_SIGNER`.\n\nNo result code changes, so no amendment is needed.\n\n## API Impact\n\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\n## Test Plan\n\nExisting `xrpl.app.Batch` tests for unsorted signers, duplicate signers, and the outer account as signer expect `temBAD_SIGNER`. A new case in `testBatchDelegateConsent` covers an inner transaction delegated to the zero account with a matching zero BatchSigner; it fails with `tefBAD_AUTH` without the zero-signer check. `xrpl.app.Batch` passes locally.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:mvadari/batch-signer-check-cleanup",
+   "additions": 50,
+   "deletions": 20,
+   "changedFiles": 2,
+   "commits": 4,
+   "reviewComments": 3,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-20T17:17:06Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-20T17:42:30Z",
+     "body": "### 🟡 Changes recommended\n\nRemoving the zero-initialized sentinel allows a zero delegate with a matching BatchSigner to bypass the expected temBAD_SIGNER rejection, requiring an explicit zero-signer check and a regression test.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nSimplifies Batch signer validation in `libxrpl` by relying on the existing required-signer membership check instead of separate validation checks.\n\n**Changes:**\n- Removes explicit duplicate, ordering, and outer-account checks and their debug messages.\n- Updates the comment to explain how exact membership matching handles these cases.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies the signer loop in `Batch::preflightSigValidated` and documents the remaining validation. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-11-25T20:00:59Z",
+     "body": ""
+    },
+    {
+     "author": "dangell7",
+     "state": "APPROVED",
+     "date": "2026-11-25T20:23:05Z",
+     "body": "Looks good, approving on the condition that the zero signer check from the thread goes in."
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-25T20:53:42Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-25T20:55:48Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-25T21:00:05Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues were identified in the Batch signer validation simplification.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-25T21:03:19Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-25T21:19:18Z",
+     "body": "### 🟢 Approval recommended\n\nThe Batch signer validation simplification has no active review issues.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "Copilot",
+     "date": "2026-11-20T17:42:29Z",
+     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
+     "body": "Removing the zero-initialized sentinel also removes the `temBAD_SIGNER` rejection for account ID zero. An inner transaction with an explicit zero `sfDelegate` puts zero in `requiredSigners`, allowing a matching BatchSigner through this preflight; cryptographic verification does not reject the account/key mismatch. Keep an explicit zero-signer rejection and add a regression test for a zero delegate with a matching signer to preserve result-code compatibility.",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-25T20:00:59Z",
+     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
+     "body": "Confirmed, this changes a result code. A zero `Delegate` on an inner txn makes zero a required signer, since `preflight1` only rejects `Delegate == Account`, so a matching zero BatchSigner now passes preflight and fails `checkSign` in preclaim with `tefBAD_AUTH` instead of `temBAD_SIGNER`. Nothing reaches the ledger either way, but the description says no result code changes. I'd keep an explicit `signerAccount == beast::kZero` check that returns `temBAD_SIGNER` and add a test with an inner delegated to the zero account.",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700185504"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-25T20:53:42Z",
+     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
+     "body": "Fixed in 64989ae71e.",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700747018"
     }
    ]
   },
@@ -1755,1529 +1811,42 @@
    "reviewComments": 0,
    "reviews": [],
    "reviewCommentsList": []
-  },
-  {
-   "number": 8052,
-   "title": "feat: Add batch transactions to TxQ",
-   "url": "https://github.com/XRPLF/rippled/pull/8052",
-   "state": "open",
-   "author": "oleks-rip",
-   "createdAt": "2026-08-19T16:48:52Z",
-   "updatedAt": "2026-11-12T17:17:56Z",
-   "closedAt": null,
-   "labels": [],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-08-19T16:51:06Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `94.92958%` with `18 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/app/misc/detail/TxQ.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL2FwcC9taXNjL2RldGFpbC9UeFEuY3Bw) | 94.9% | [18 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-5345276319"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-09-17T17:28:36Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-5718575585"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-09-17T17:28:36Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-5718575627"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-09-23T17:00:16Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-5799120442"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-09-30T15:59:05Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-5914918226"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-15T00:58:06Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-6181903578"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-15T19:09:08Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-6200164799"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-16T14:54:01Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-6218176178"
-    }
-   ],
-   "body": "## High Level Overview of Change\nBatch transactions allow to be queued.\nSome limitations:  Inner tx can't be replaced.",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "oleks-rip:txq_sponsor",
-   "additions": 3406,
-   "deletions": 183,
-   "changedFiles": 4,
-   "commits": 1,
-   "reviewComments": 138,
-   "reviews": [
-    {
-     "author": "depthfirst-app[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-19T17:04:43Z",
-     "body": ""
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-19T18:09:28Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-08-19T23:58:44Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-08-19T23:59:13Z",
-     "body": ""
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-20T17:10:00Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-08-20T18:21:58Z",
-     "body": ""
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-20T18:24:11Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-09-01T22:04:25Z",
-     "body": "### 🟡 Changes recommended\n\nProduction code introduces unconditional stderr diagnostics (and a dangling Doxygen group marker) that should be removed or routed through the existing logging/doc conventions before approval.\n\n*Once you've addressed the issues Copilot identified, you can request another Copilot review.*\n\n<details>\n<summary>Pull request overview</summary>\n\nThis PR extends the transaction queue (TxQ) to support queuing Batch transactions, tracking their inner transactions for sequencing/blocking semantics while keeping only the outer Batch in the fee-ordered queue, and updates/expands tests to validate the new behavior under congestion and replacement rules.\n\n**Changes:**\n- Add Batch-awareness to TxQ entries (parent Batch linkage) and adjust queue maintenance to handle inner tx lifecycle.\n- Refactor `TxQ::apply` into a dedicated `TxQApplyImpl` helper to accommodate Batch queuing and related checks.\n- Update Batch/TxQ unit tests and add JTx helpers to submit Batches while capturing txids and draining ledgers until applied.\n</details>\n\n<details>\n<summary>File summaries</summary>\n\n| File | Description |\n| ---- | ----------- |\n| src/xrpld/app/misc/TxQ.h | Extend queued transaction representation to record parent Batch tx; adjust signatures/iterators for const-correctness. |\n| src/xrpld/app/misc/detail/TxQ.cpp | Implement Batch queuing behavior, inner-tx bookkeeping, `TxQApplyImpl` refactor, and queue rebuild updates. |\n| src/test/jtx/impl/batch.cpp | Add a helper to close ledgers repeatedly until provided txids appear in closed ledgers. |\n| src/test/jtx/batch.h | Add `callEnv` helper to submit a Batch while returning outer+inner txids; define `BatchResult`. |\n| src/test/app/TxQ_test.cpp | Add extensive TxQ batch behavior tests covering ordering, multi-account batches, and replacement constraints. |\n| src/test/app/Batch_test.cpp | Update existing Batch queue test to reflect that Batches can now be queued and drained. |\n| src/libxrpl/tx/applySteps.cpp | Add `invokeConsequences` utility to compute `TxConsequences` via txn-type dispatch. |\n| include/xrpl/tx/Transactor.h | Declare `invokeConsequences` for use in TxQ’s Batch inner processing. |\n</details>\n\n<details>\n<summary>Review details</summary>\n\n### Suppressed comments (3)\n\n**src/xrpld/app/misc/detail/TxQ.cpp:2101**\n* Avoid writing Batch diagnostics to std::cerr in TxQ::accept; use the existing JLOG statements (or add details there) instead of unconditional stderr output.\n```\n            // === DIAGNOSTICS (Trigger 015): trace Batch outcomes in accept ===\n            bool const diagIsBatch = candidateIter->txn->getTxnType() == ttBATCH;\n            if (diagIsBatch)\n            {\n                std::cerr << \"[TxQ.accept diag] BATCH \" << candidateIter->txID\n                          << \" apply -> ter=\" << transToken(txnResult)\n                          << \" didApply=\" << didApply\n                          << \" retriesRemaining=\" << candidateIter->retriesRemaining\n                          << \" seqProxy=\" << candidateIter->seqProxy.value() << \"\\n\";\n            }\n```\n**src/xrpld/app/misc/detail/TxQ.cpp:2133**\n* Avoid std::cerr diagnostics in the drop path; unit output should go through the configured Journal (JLOG) so it can be filtered and routed consistently.\n```\n                if (diagIsBatch)\n                {\n                    std::cerr << \"[TxQ.accept diag] BATCH \" << candidateIter->txID\n                              << \" DROPPED (ter=\" << transToken(txnResult)\n                              << \", retriesRemaining=\" << candidateIter->retriesRemaining\n                              << \", tef=\" << isTefFailure(txnResult)\n                              << \", tem=\" << isTemMalformed(txnResult) << \")\\n\";\n                }\n```\n**src/xrpld/app/misc/detail/TxQ.cpp:2146**\n* Avoid std::cerr diagnostics in the retry path; prefer JLOG so operators can control verbosity without noisy stderr output.\n```\n                if (diagIsBatch)\n                {\n                    std::cerr << \"[TxQ.accept diag] BATCH \" << candidateIter->txID\n                              << \" LEFT IN QUEUE (ter=\" << transToken(txnResult)\n                              << \", retriesRemaining before decrement=\"\n                              << candidateIter->retriesRemaining << \")\\n\";\n                }\n```\n\n- **Files reviewed:** 8/8 changed files\n- **Comments generated:** 4\n- **Review effort level:** Lite\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-10T00:49:58Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-10T00:50:11Z",
-     "body": ""
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "state": "COMMENTED",
-     "date": "2026-09-11T00:23:13Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-15T14:43:50Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-16T18:39:57Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-16T18:40:18Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-16T18:43:21Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-09-16T18:57:42Z",
-     "body": "### 🟡 Changes recommended\n\nUnresolved critical correctness and concurrency issues remain in queued Batch handling.\n\n*Get a fresh assessment by requesting another Copilot review.*\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 5/6 changed files\n- **Comments generated:** 12\n- **Review effort level:** Lite\n</details>"
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-17T15:17:11Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-17T15:28:07Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-17T15:30:26Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-17T18:21:20Z",
-     "body": ""
-    },
-    {
-     "state": "APPROVED",
-     "date": "2026-09-20T04:33:05Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T17:36:01Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T17:45:17Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T18:40:58Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T18:41:18Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T18:41:50Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T18:42:48Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T18:43:06Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-22T18:43:17Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-09-23T17:24:32Z",
-     "body": "## Copilot review overview\n\n### 🟡 Changes recommended\n\nBatch readiness, same-account handling, and queued application contain unresolved correctness defects.\n\n*Get a fresh assessment by requesting another Copilot review.*\n\n**Review effort:** Lite  \n**Findings:** 2 <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture>\n\n<details open>\n<summary><strong>Open (2)</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Treat outer entry as part of same-account batch](#discussion_r4085308741) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Check batch inner readiness before direct application](#discussion_r4085308810) · New\n</details>\n\n<details>\n<summary><strong>Resolved since last review (12)</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [The no-replacement rule is enforced only in `retrieveTxToReplace()`, but a high-fee Batch takes the…](#discussion_r4029695982)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Batch inners are deliberately not inserted into `byFee_`, but they still run `processQueueIsFull()`…](#discussion_r4029695953)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [This returns every result from `tryClearAccountQueueUpThruTx`, but that helper deliberately returns…](#discussion_r4029695924)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Queue-full admission can evict an unrelated `byFee_` entry before `processInnerBatch()` has…](#discussion_r4029695895)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [On a successful queued Batch, `MaybeTx::apply` only calls `doApply`; `Batch::doApply` returns…](#discussion_r4029695845)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [`isFirstInAccount` is only consulted from `eraseAndAdvance`, so the first candidate visited by…](#discussion_r4029695796)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [The Batch branch computes whether the outer entry is first in its account, but then ignores…](#discussion_r4029695738)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [This cached `PreflightResult` is built with a standalone `PreflightContext`, so it has no…](#discussion_r4029695686)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [These inners are queued as independent candidates, and `accept` later applies them one at a time…](#discussion_r4029695636)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Inner processors are constructed before `TxQ::apply` acquires `txq_.mutex_`, but this initializer…](#discussion_r4029695592)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"htt"
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-24T17:04:38Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-24T17:10:17Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-09-24T18:21:57Z",
-     "body": ""
-    },
-    {
-     "author": "g-ripple",
-     "state": "COMMENTED",
-     "date": "2026-10-21T04:45:42Z",
-     "body": ""
-    },
-    {
-     "author": "dangell7",
-     "state": "COMMENTED",
-     "date": "2026-10-21T14:57:26Z",
-     "body": ""
-    },
-    {
-     "author": "nbougalis",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-10-21T17:28:42Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-10-21T17:46:33Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-10-21T18:09:11Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-21T20:04:10Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-21T21:28:55Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-21T21:28:58Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-21T21:42:44Z",
-     "body": "### 🟡 Changes recommended\n\nUnresolved critical ticket-collision and moderate Batch state-validation issues block approval.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject exact queued ticket collisions before direct Batch application](https://github.com/XRPLF/rippled/pull/8052#discussion_r4342281476) · New\n</details>\n\n<details>\n<summary><strong>2 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Check batch inner readiness before direct application](https://github.com/XRPLF/rippled/pull/8052#discussion_r4085308810)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Treat outer entry as part of same-account batch](https://github.com/XRPLF/rippled/pull/8052#discussion_r4085308741)\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-10-22T00:26:27Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-10-22T00:44:41Z",
-     "body": ""
-    },
-    {
-     "author": "g-ripple",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-10-22T15:58:31Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T17:09:40Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T17:10:06Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T17:10:11Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T17:10:16Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T17:10:24Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T17:19:42Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T19:02:27Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T19:08:12Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T19:09:46Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T19:09:52Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T19:16:13Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-10-22T19:24:27Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-10-22T20:13:19Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-22T23:57:12Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T01:01:24Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-23T01:23:15Z",
-     "body": "### 🟡 Changes recommended\n\nTxQ iterator invalidation may cause undefined behavior, and preflight incorrectly rejects valid batches whose inner transactions create later-used accounts.\n\n<details open>\n<summary><strong>2 open issues</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Avoid invalid iterators after removing queued Batch entries](https://github.com/XRPLF/rippled/pull/8052#discussion_r4355209341) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Allow inner-created accounts during batch admission](https://github.com/XRPLF/rippled/pull/8052#discussion_r4355209409) · New\n</details>\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject exact queued ticket collisions before direct Batch application](https://github.com/XRPLF/rippled/pull/8052#discussion_r4342281476)\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T02:02:23Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T02:02:27Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T02:02:31Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T02:15:20Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T02:16:26Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T02:48:43Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T03:20:56Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-23T03:46:20Z",
-     "body": "### 🟡 Changes recommended\n\nUnresolved critical ticket-handling and moderate blocker-admission divergences can make queued Batch behavior differ from direct execution.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Support ticket-based creation in queued Batch preflight](https://github.com/XRPLF/rippled/pull/8052#discussion_r4355882817) · New\n</details>\n\n<details>\n<summary><strong>2 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Avoid invalid iterators after removing queued Batch entries](https://github.com/XRPLF/rippled/pull/8052#discussion_r4355209341)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Allow inner-created accounts during batch admission](https://github.com/XRPLF/rippled/pull/8052#discussion_r4355209409)\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T05:33:43Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T05:34:00Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-23T05:45:24Z",
-     "body": "### 🟡 Changes recommended\n\nAddress delegated-inner queueability, successor cleanup during Batch replacement, and outer-slot collision handling.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Check queued inner collisions before direct Batch application](https://github.com/XRPLF/rippled/pull/8052#discussion_r4356525373) · New\n</details>\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Support ticket-based creation in queued Batch preflight](https://github.com/XRPLF/rippled/pull/8052#discussion_r4355882817)\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T05:55:31Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-23T06:02:06Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-23T06:43:20Z",
-     "body": "### 🟡 Changes recommended\n\nUnresolved critical and moderate correctness issues remain in Batch admission, execution-mode handling, and blocker transaction support.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Allow blocker inners within a congested batch](https://github.com/XRPLF/rippled/pull/8052#discussion_r4356863004) · New\n</details>\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Check queued inner collisions before direct Batch application](https://github.com/XRPLF/rippled/pull/8052#discussion_r4356525373)\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-23T13:39:54Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-23T13:42:11Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-23T14:37:31Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-23T16:44:50Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-23T17:27:22Z",
-     "body": ""
-    },
-    {
-     "author": "ximinez",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-10-24T00:06:58Z",
-     "body": "I have barely scratched the surface of this review, but I wanted to give you some of this feedback ASAP."
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-26T15:54:09Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-26T16:13:15Z",
-     "body": ""
-    },
-    {
-     "author": "ximinez",
-     "state": "COMMENTED",
-     "date": "2026-10-26T18:45:04Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-26T19:08:47Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-27T18:40:37Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-27T19:30:22Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:03:41Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:09:17Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:49:44Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:50:01Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:50:07Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:50:12Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:50:36Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:50:43Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:50:50Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-28T03:51:27Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-28T04:04:22Z",
-     "body": "### 🔵 Needs a closer look\n\nFindings that passed the severity filter but were omitted from the published review, including moderate concerns about Batch eviction causing sequence gaps and a broad exception catch in TxQ::apply, require human assessment before approval.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Allow blocker inners within a congested batch](https://github.com/XRPLF/rippled/pull/8052#discussion_r4356863004)\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-10-28T14:50:16Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-10-30T14:14:48Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-08-19T17:04:44Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "🟡 **Severity: MEDIUM**\n\n`byAccountIter_` was captured under one mutex acquisition in `applyImpl()` but is reused in `removeBatchTx()` under a separate lock. If `processClosedLedger()` runs between the two acquisitions and erases this account entry, comparing or dereferencing the stale iterator is undefined behavior.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** In `removeBatchTx()`, re-lookup `byAccountIter_` from `byAccount_` under the freshly acquired mutex instead of reusing the stale iterator captured in a previous lock scope. Add `byAccountIter_ = txq_.byAccount_.find(accID_);` immediately before the comparison on line 931. This ensures the iterator is valid under the current lock acquisition and avoids undefined behavior if the account entry was erased between the two lock scopes.\n\n> **⚠️ Experimental Feature**: This code suggestion is automatically generated. Please review carefully.\n\n```suggestion\n    byAccountIter_ = txq_.byAccount_.find(accID_);\n    if (byAccountIter_ != txq_.byAccount_.end())\n```\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3815102730"
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-08-19T18:09:28Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "🟠 **Severity: HIGH**\n\nThe outer batch is added to `byFee_`/`byAccount_` inside `applyImpl()` (which releases the mutex on return), then inner txs are added via `processInnerBatch()` under separate lock acquisitions. If `accept()` runs between, it can process and erase the outer batch before inner txs are added, leaving orphaned inner txs permanently blocking account sequence slots in `byAccount_`.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** The race condition occurs because `applyImpl()` acquires the mutex internally at line 1767 and releases it when it returns, leaving a window between the outer batch being added and `processInnerBatch()` adding inner transactions. During this window, `accept()` can erase the outer batch, leaving orphaned inner transactions.\n\nTo fix this, ensure atomicity between adding the outer batch and all its inner transactions. Possible approaches:\n\n1. **Restructure to hold the lock across both operations**: Refactor `applyImpl()` to optionally return without releasing the mutex (e.g., via a unique_lock that can be moved out) and pass that lock to `processInnerBatch()`, which would use it instead of acquiring its own lock for each inner tx.\n\n2. **Move inner batch processing inside the lock**: Call `processInnerBatch()` from within `applyImpl()` after `addTxToQueue()` (around line 1880) while still holding the mutex. This requires `processInnerBatch()` to be refactored so inner `applyImpl()` calls don't try to re-acquire the mutex (use a recursive mutex, or split the locked/unlocked portions).\n\n3. **Use a 'pending' state flag**: Add a flag to the batch's queue entry that marks it as 'pending inner txs'. Modify `accept()` to skip entries with this flag. Clear the flag after `processInnerBatch()` completes (under the lock).\n\nOption 2 is likely the cleanest: change `txq_.mutex_` to `std::recursive_mutex`, acquire it in `apply()` before calling `applyImpl()`, and hold it through `processInnerBatch()`. All internal `std::scoped_lock` calls would be no-ops due to recursion.\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3815554545"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-08-19T23:58:44Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 03a5fdb",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3817631216"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-08-19T23:59:12Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 03a5fdb",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3817633103"
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-08-20T17:10:01Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "⚪ **Severity: LOW**\n\n`byAccount_.at()` in `eraseAndAdvance`'s `parentAccNextIter` lambda throws `std::out_of_range` if the parent batch account is missing from `byAccount_`. Any data inconsistency (e.g., from the race conditions identified in existing reviews) would crash the server node.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** Replace `byAccount_.at()` with `byAccount_.find()` and add a check for the case where the parent batch account is missing from `byAccount_`. This is consistent with the defensive pattern used elsewhere in the same file (e.g., `removeInnerTxs` at line 917, `isFirstInAccount` at line 1382). If the account is not found, return `accountNextIter` (treating it the same as if the parent transaction was not found).\n\n> **⚠️ Experimental Feature**: This code suggestion is automatically generated. Please review carefully.\n\n```suggestion\n            auto const parentAccIt = byAccount_.find(parentTx->at(sfAccount));\n            if (parentAccIt == byAccount_.end())\n                return accountNextIter;\n            auto& txqa = parentAccIt->second;\n```\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3823724424"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-08-20T18:21:58Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "It is abnormal situation, that shouldn't happen. Original code at line 1415 use the same approach.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3824242698"
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-08-20T18:24:12Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "🟡 **Severity: MEDIUM**\n\nFor batch transactions, `isFirst` (whether the outer tx is first in its account) is computed but **not included** in the return value. Only inner txs are checked via `canRun`. If a batch has no inner from the outer's account, a foreign blocker before the outer is missed, allowing out-of-sequence processing.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** On line 1406, include the `isFirst` check for the outer batch transaction in the return value. The comment on line 1380 states the intent: 'To return true batch itself and every inner tx should be \"first\" txs.' But the current return on line 1406 only checks inner transactions. Change line 1406 from:\n\n```cpp\nreturn std::ranges::all_of(candidate.txn->getBatchTransactions(), [&canRun](auto const& inner) {\n```\n\nto:\n\n```cpp\nreturn isFirst && std::ranges::all_of(candidate.txn->getBatchTransactions(), [&canRun](auto const& inner) {\n```\n\nThis ensures the outer batch transaction must also be first in its account's queue before proceeding, preventing out-of-sequence processing when a foreign transaction blocks the outer account.\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3824257369"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-01T22:04:24Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Remove the std::cerr diagnostic output from TxQ::accept; it writes to stderr in production code and duplicates existing JLOG trace messages.\n\nThis issue also appears in the following locations of the same file:\n- line 2092\n- line 2126\n- line 2140",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3908837797"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-01T22:04:24Z",
-     "path": "include/xrpl/tx/Transactor.h",
-     "body": "The Doxygen group opener (`/** @{ */`) has no matching `@}` and will break group structure in generated docs; remove it or add a closing marker.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3908837832"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-01T22:04:24Z",
-     "path": "src/test/app/TxQ_test.cpp",
-     "body": "This test block prints extensive diagnostics to stdout on every run, which can make CI logs noisy and slower to scan. Consider gating it behind an environment flag or emitting it only when expectations fail.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3908837867"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-01T22:04:25Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "`<iostream>` should not be included in this translation unit unless it's genuinely needed; after removing the std::cerr diagnostics below, this include can be dropped.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3908837906"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-10T00:49:58Z",
-     "path": "src/test/app/TxQ_test.cpp",
-     "body": "fixing ci tests",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3974459966"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-10T00:50:11Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixing ci tests",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3974462072"
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-09-11T00:23:13Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "🟠 **Severity: HIGH**\n\nWhen the queue is full, `dropRIter` picks the last entry from the eviction-target account's `transactions` map via `rbegin()`. If that entry is a batch **inner** transaction (which is never inserted into `byFee_`), calling `byFee_.iterator_to()` on it is **undefined behavior** per boost::intrusive semantics, potentially causing memory corruption or a node crash. Previously unreachable because batches could not be queued.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** Before calling `byFee_.iterator_to(dropRIter->second)`, check whether the selected transaction is a batch inner transaction (i.e., `dropRIter->second.parentTx` is non-null). Inner transactions are never inserted into `byFee_`, so calling `iterator_to()` on them is undefined behavior.\n\nAt line 805, after obtaining `dropRIter` via `rbegin()`, skip any batch inner transactions by walking backwards through the map. If all transactions in the account are batch inners, fall back to the `telCAN_NOT_QUEUE_FULL` path since none can be evicted via `byFee_`.\n\nThe same pattern also exists at line ~2146-2155 in `TxQ::accept()` where `account.transactions.rbegin()` is similarly used with `byFee_.iterator_to()` without checking for inner transactions — that location needs the same fix.\n\n> **⚠️ Experimental Feature**: This code suggestion is automatically generated. Please review carefully.\n\n```suggestion\n            // The queue is full, and this transaction is more\n            // valuable, so kick out the cheapest transaction.\n            auto dropRIter = endAccount.transactions.rbegin();\n            // Skip batch inner transactions — they are not in byFee_.\n            while (dropRIter != endAccount.transactions.rend() &&\n                   dropRIter->second.parentTx)\n                ++dropRIter;\n            if (dropRIter == endAccount.transactions.rend())\n            {\n                // All transactions for this account are batch inners;\n                // cannot evict via byFee_.\n                JLOG(j_.info())\n                    << \"Queue is full, and transaction \" << txID_\n                    << \" cannot evict batch inner transactions\";\n                return ApplyResult{telCAN_NOT_QUEUE_FULL, false};\n            }\n            XRPL_ASSERT(\n                dropRIter->second.account == lastRIter->account,\n                \"xrpl::TxQ::apply : cheapest transaction found\");\n            JLOG(j_.info()) << \"Removing last item of account \" << lastRIter->account\n                            << \" from queue with average fee of \" << endEffectiveFeeLevel\n                            << \" in favor of \" << txID_ << \" with fee of \" << feeLevelPaid_;\n            txq_.erase(txq_.byFee_.iterator_to(dropRIter->second));\n```\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3984752924"
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-09-11T00:23:13Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "⚪ **Severity: LOW**\n\nThe effective fee level average for eviction includes batch inner transactions, which carry a fee level of zero (they pay no individual fee). This artificially deflates an account's average fee level, making accounts holding inner batch txs disproportionately easy to evict from the queue. An attacker could exploit this to selectively displace legitimate queued transactions from other accounts.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** When computing the average fee level for eviction in `endEffectiveFeeLevel`, filter out inner batch transactions (those with a non-null `parentTx`) since they carry zero fee level and artificially deflate the account's average.\n\nSpecifically, in lines 781-798 of `TxQ.cpp`:\n\n1. Before the `std::accumulate`, count only non-inner-batch transactions:\n```cpp\nauto const txCount = static_cast<std::size_t>(std::count_if(\n    endAccount.transactions.begin(),\n    endAccount.transactions.end(),\n    [](auto const& txn) { return !txn.second.parentTx; }));\n```\n\n2. Update the early-return check on line 781 to use `txCount` instead of `endAccount.transactions.size()`:\n```cpp\nif (lastRIter->feeLevel > feeLevelPaid_ || txCount <= 1)\n    return lastRIter->feeLevel;\n```\n\n3. In the `std::accumulate` lambda, skip inner batch transactions:\n```cpp\nif (txn.second.parentTx)\n    return total;\n```\n\n4. Replace all uses of `endAccount.transactions.size()` as the divisor (lines 791, 792, 798) with `txCount` so the average is computed only over fee-paying transactions.\n\nThis ensures inner batch transactions (which legitimately have zero fee level) do not reduce the account's effective average fee level for eviction purposes.\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r3984752945"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-15T14:43:50Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "it was test build",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4016875898"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-16T18:39:57Z",
-     "path": "include/xrpl/tx/Transactor.h",
-     "body": "removed 5a1f055fafd8ee15",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029523068"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-16T18:40:18Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 65cb717dd0e5",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029527103"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-16T18:43:20Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 65cb717dd0e5",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029557455"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:38Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The constructor reads `tx_->at(sfAccount)` before running `preflight`. For a malformed transaction with no Account field, `at` throws instead of allowing preflight to return its normal malformed/bad-account TER, so `TxQ::apply` can escape with an exception rather than reject the transaction.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695534"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:39Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Inner processors are constructed before `TxQ::apply` acquires `txq_.mutex_`, but this initializer reads the non-atomic `FeeMetrics` fields through `getSnapshot()`, while `FeeMetrics::update` mutates those fields under the same mutex. This is a data race during concurrent submissions and ledger processing, and `applyImpl()` overwrites the snapshot under the lock anyway. Remove this eager snapshot and initialize it only in `applyImpl()`.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695592"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:39Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "These inners are queued as independent candidates, and `accept` later applies them one at a time without consulting the outer batch flags. That loses `tfAllOrNothing`, `tfOnlyOne`, and `tfUntilFailure` semantics: for example, a later inner can apply after an earlier inner fails, or multiple inners can apply for `tfOnlyOne`. Batch execution must remain mode-aware/atomic when dequeued.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695636"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:39Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This cached `PreflightResult` is built with a standalone `PreflightContext`, so it has no `parentBatchId` and does not carry `TapBatch`. When the queued inner is later preclaimed, `checkSign` treats it as an ordinary transaction and the unsigned inner can be rejected; a rules/flags refresh also re-preflights it as standalone. Preserve the parent batch ID and batch apply flags in the cached result and in the queued entry.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695686"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:39Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The Batch branch computes whether the outer entry is first in its account, but then ignores `isFirst` and checks only the inner accounts. If an inner account becomes eligible while a foreign transaction still precedes the outer Batch, `eraseAndAdvance` can schedule that blocked Batch, consuming retries and potentially dropping it.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695738"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:40Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "`isFirstInAccount` is only consulted from `eraseAndAdvance`, so the first candidate visited by `accept` is still checked only against the outer account at lines 2087-2099. A high-fee Batch whose outer account is unblocked can therefore be moved to the open ledger while an inner account is still preceded by a foreign queued transaction; when the closed-ledger Batch processing reaches that inner, `tfAllOrNothing` can discard the inners after the outer has already been applied. Apply the Batch-wide readiness check before accepting the initial candidate as well (while preserving the existing ticket ordering rules).",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695796"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:40Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "On a successful queued Batch, `MaybeTx::apply` only calls `doApply`; `Batch::doApply` returns `tesSUCCESS` without executing its inner transactions (the normal inner loop is in `applyTransaction`). Removing all inner entries here therefore discards them before any queue pass can run them, so a queued Batch advances only the outer sequence and loses the inner effects. Keep/process the inner entries as part of the Batch application instead of deleting them on outer success.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695845"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:40Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Queue-full admission can evict an unrelated `byFee_` entry before `processInnerBatch()` has admitted all inners. If a later inner fails, this cleanup removes only the new batch and its inners; it does not restore the evicted transaction (or an evicted batch's inners). A `temINVALID_INNER_BATCH` result can therefore permanently discard unrelated queued work. Admission/eviction needs transactional rollback or all inner constraints must be checked before any eviction.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695895"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:41Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This returns every result from `tryClearAccountQueueUpThruTx`, but that helper deliberately returns `{telINSUF_FEE_P, false}` when it cannot clear the prefix (including when it encounters a Batch inner) so the caller can fall back to normal queue admission. Returning it here rejects the candidate instead of reaching `canBeHeld()` and `addTxToQueue()`; the new Trigger 022 scenario will therefore return `telINSUF_FEE_P` rather than queueing. Only return when the result is applied.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695924"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:41Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Batch inners are deliberately not inserted into `byFee_`, but they still run `processQueueIsFull()` here. After the outer fills `byFee_` to `maxSize_`, the first fee-free inner has level 0 and cannot beat the positive end-account average, so it returns `telCAN_NOT_QUEUE_FULL` and the whole batch is rolled back. The inner path needs to bypass the global `byFee_` capacity check while retaining per-account admission checks.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695953"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:41Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The no-replacement rule is enforced only in `retrieveTxToReplace()`, but a high-fee Batch takes the `tryDirectApply()` path before that check. If its outer sequence/ticket matches a queued regular transaction, the Batch is applied directly and `removeFromByFee()` then erases the queued transaction, so the Batch has replaced it despite the stated restriction (the same applies to a queued Batch outer). Check for an occupied queue slot before direct-applying a Batch, or route that case through the non-replacement admission logic.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029695982"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-16T18:57:41Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "`Batch::preflight` permits duplicate same-account sequence/ticket values for `tfOnlyOne` and `tfIndependent` (its duplicate check is limited to all-or-nothing/until-failure modes), but `TxQAccount::TxMap` has only one slot per `SeqProxy` and `retrieveTxToReplace()` rejects an existing entry for a batch inner. A valid batch using those modes is therefore turned into `temINVALID_INNER_BATCH` instead of being queueable. The queue representation must support these duplicates or explicitly preserve the mode's semantics.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4029696013"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-17T15:17:10Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Transaction template will not allow miss of required parameters for tx way before TxQ",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4038519126"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-17T15:28:07Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "They never applied by themselves, only as a whole batch",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4038644431"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-17T15:30:26Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This is not complete preflight result, it is forged result for fee and basic checks. Inner txs never make  preclaim in TxQ.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4038666828"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-17T18:21:20Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "It is how the Batch works,  all inner txs will be processed on ledger close event,  and yes, they may fail.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4040111098"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T17:36:01Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "TxQApplyImpl::tryClearAccountQueueUpThruTx() return non-empty result only when result is applied, check it internals more closely\n```\n  if (result.applied)\n  {\n      sandbox.apply(view_);\n      /* Can't erase (*replacedTxIter) here because success\n          implies that it has already been deleted.\n      */\n      return result;\n  }\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4074551806"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T17:45:17Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "As TxMap doesn't support such behavior, we leave it as is for now (batch with duplicate seq will be rejected from the queue). But such a batch will still be able to direct application with high enough fee.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4074629538"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T18:40:58Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 952ad84b513c2",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4075123292"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T18:41:18Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 952ad84b513c2",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4075126268"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T18:41:49Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 952ad84b513c2",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4075130920"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T18:42:48Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 952ad84b513c2",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4075139020"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T18:43:06Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed 952ad84b513c2",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4075141509"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-22T18:43:17Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed, allowed batch to replace other txs. 952ad84b513c2",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4075143161"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-23T17:24:32Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "For a Batch inner that uses the outer account, this walk sees the queued outer entry first. The outer's `txn` is not the same pointer as `candidate.txn` (the candidate is the outer, while the loop is checking an inner), and the outer has no `parentTx`, so this condition returns `false` and permanently holds every batch with a same-account inner. Treat the outer entry itself as belonging to the candidate batch as well as entries whose `parentTx` points to it.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4085308741"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-09-23T17:24:32Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This direct-apply fast path runs before the new batch-wide `isSeqReady` check. A high-fee Batch whose outer account is ready can therefore be applied immediately while an inner's account still has an earlier queued sequence transaction. When the Batch is later processed, that inner can return `terPRE_SEQ` and be discarded by `tfAllOrNothing`, even though the outer was already accepted, which defeats the readiness/hold behavior implemented for queued Batches. Apply the same cross-account readiness check before direct-applying a Batch, or force a Batch with blocked inners through normal queue admission.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4085308810"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-24T17:04:38Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This description is confusing. At this place candidate is always Batch tx, and its check every other txs from the account. If account txs is the same batch - we skip it  1587: if (it->second.txn == candidate.txn) , if it is not the sam tx we check if this is regular tx (!parentTx)  then seq is blocked. Or if this is inner tx but from other batch (then seq is blocked too).  Re describe the issue if you think it is still present.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4096300021"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-24T17:10:17Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "> and the outer has no parentTx\n\nThis sentence is meaningless, yes Batch tx doesn't have parent, but it never checked in condition and will not return false. In condition checked account's transaction, which can be inner tx of the candidate batch, or can be any other tx.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4096350293"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-09-24T18:21:56Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The same check is not possible, as require inner tx to be applied. Added simplified check. Even if some inner transactions of the batch will fail later - this is natural flow for it, not all tx may succeed .  b5fd9a84e38be",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4097010478"
-    },
-    {
-     "author": "g-ripple",
-     "date": "2026-10-21T04:16:05Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Could end point to one of this Batch's inner transactions? If so, removeInnerTxs would erase that entry and invalidate end before the next it != end comparison.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4332976829"
-    },
-    {
-     "author": "g-ripple",
-     "date": "2026-10-21T04:33:45Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "For tfIndependent and tfOnlyOne, shouldn't an inner transaction with an old sequence number fail on its own and let the Batch try the next transaction, rather than rejecting the whole Batch?",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4333064736"
-    },
-    {
-     "author": "dangell7",
-     "date": "2026-10-21T14:57:27Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This maps every inner result other than terQUEUED to temINVALID_INNER_BATCH, including transient ones like the inner's account being at the per-account limit or already having a tx queued at that sequence. A tem result caches the txID as BAD in the HashRouter, so this node drops later submissions of the same Batch and charges any peer that relays it as known bad. Queue state is node local, so another node can queue and relay a Batch this node just marked bad. I'd return the inner's own tel/ter result here and keep tem for a Batch that is actually malformed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4338360399"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-21T16:32:11Z",
-     "path": "src/test/app/Batch_test.cpp",
-     "body": "Please don't do this: it's new behavior in this commit, but the moment the commit lands it's not, so \"NEW BEHAVIOR\" doesn't add anything meaningful. Just document what the code now does.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4339309304"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-21T16:34:45Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "I'd treat `std::reference_wrapper` as a value type... no need for `const&` at all. As is, you're essentially passing a pointer to a pointer.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4339333954"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-21T16:37:19Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Horrible return type. Not necessary for this PR, but consider creating an actual type with documented names.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4339360516"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-21T17:09:35Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "I'm not happy with this. If this is abnormal and should not happen, why not mark this `UNREACHABLE` (or at least `Throw`) so that behavior is visible?",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4339690357"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-21T17:24:13Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This concerns me... `std::vector::reserve` and `std::vector::emplace_back` both require `T` to be move-insertable and `std::vector` will relocate elements on reallocation. This is safe today because you call `reserve(n)` and exactly `n` elements are added.\n\n<details>\nThis is flakey because `MultiTxn` is self-referential: `openView` will point the address of its sibling `applyView`. Both `OpenView` and `ApplyViewImpl` have defaulted move constructors, so `MultiTxn`.\n\nSo `TxQApplyImpl` is move-constructible but a moved `MultiTxn` has `openView` still pointing to the *moved-from_ `applyView`.\n</details>\n\nWe're saved here before `multiTxn_` is not yet engaged. But seemingly unrelated changes (e.g. removing the `reserve` or doing an extra `emplace_back`) could copy the vector, leaving `openView` reading through a dangling pointer with no warning from the compiler.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4339834845"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-21T17:28:05Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Can `applyImplInner` throw an exception? If the answer is yes, then we have a problem here.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4339874760"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-21T17:46:33Z",
-     "path": "src/test/app/Batch_test.cpp",
-     "body": "Agree, we should just mention the current behavior or test purpose.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4340058711"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-10-21T18:09:11Z",
-     "path": "src/test/app/Batch_test.cpp",
-     "body": "Agreed, this is a PR comment not a code comment",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4340276623"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-10-21T20:04:10Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "is this comment accurate? i don't think the code checks for replacing batch. from my understanding, we are allowing replacement of batch right?",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4341390347"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-21T21:28:55Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4342168602"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-21T21:28:58Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "fixed",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4342169035"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-21T21:42:43Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The ticket branch has the same collision hole as the sequence branch: any queued transaction using the same inner `TicketSequence` is ignored here, so a high-fee Batch can directly consume that ticket while leaving the queued entry (and possibly its parent Batch) in `byAccount_`. Exact ticket occupancy must be checked before counting this inner as viable; tickets are unordered relative to other entries, but they are not replaceable by another transaction.\n\nThis issue also appears in the following locations of the same file:\n- line 2606\n- line 2608",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4342281476"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T00:26:27Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Can we make the member `std::shared_ptr<STTx const> const parentTx_`, so that we can just do this here:\n\n```\nTxQApplyImpl(\n        TxQ& txq,\n        Application& app,\n        OpenView& view,\n        TxQApplyImpl const& parent,\n        std::shared_ptr<STTx const> const& tx,\n        PreflightResult const& pfRes,\n        ApplyFlags flags,\n        beast::Journal j)\n        : txq_(txq)\n       ...\n        , parentTx_(parent.tx_)\n    {\n    }\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4343353140"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T00:37:45Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "we can simplify here:\n\n```\n// Parent Batch tx if this processes a Batch inner tx, null otherwise\nstd::shared_ptr<STTx const> const parentTx_;\n```\n\nPlease refer to https://github.com/XRPLF/rippled/pull/8052#discussion_r4343353140",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4343411372"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T00:42:07Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4343411372\nAfter we change the member, this can get rid of the cref",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4343432789"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T00:44:19Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "If we change the member to parentTx_ https://github.com/XRPLF/rippled/pull/8052#discussion_r4343411372\nhere we can use the member directly.\nAlso apply to other places using parent_",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4343444343"
-    },
-    {
-     "author": "g-ripple",
-     "date": "2026-10-22T15:58:23Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Suppose one of Batch X's inner transactions is waiting for a regular transaction on account B. If that regular transaction is replaced with Batch Y, and one of Y's inners needs X to run first, both Batches pass admission but neither can proceed.\n\nWe keep skipping them here without decrementing their retry counters. Without an expiry, they can remain stuck even after congestion clears, once retries of the replaced transaction stop. Could we reject and roll back replacements that create this circular wait, and add a regression test that doesn't rely on replaying the replaced transaction to unblock the queue?",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4350579657"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T17:09:40Z",
-     "path": "src/test/app/Batch_test.cpp",
-     "body": "removed",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4351255077"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T17:10:06Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "removed `const&`",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4351259464"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T17:10:10Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "added structure",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4351260274"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T17:10:16Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "changed  to 0 reallocation vector",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4351261111"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T17:10:24Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Comment outdated, new functionality were added that allow batch replacement.   Fix comment",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4351262588"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T17:19:41Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This behavior is copied from Batch itself\n```\n if (auto const preflightResult =\n                xrpl::preflight(ctx.registry, ctx.rules, parentBatchId, stx, innerFlags, ctx.j);\n            !isTesSuccess(preflightResult.ter))\n  {\n      JLOG(ctx.j.debug()) << \"BatchTrace[\" << parentBatchId << \"]: \"\n                          << \"inner txn preflight failed: \" << transHuman(preflightResult.ter)\n                          << \" \"\n                          << \"txID: \" << hash;\n      return temINVALID_INNER_BATCH;\n  }\n```\nIt returns temINVALID_INNER_BATCH on any error code.  In TxQ inner batches do not execute preclaim or doApply (it is batch processing logic, inner tx are executing only on closed ledger). So here it seems reasonable to me. But  I'm open to new propositions.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4351353375"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T18:59:56Z",
-     "path": "include/xrpl/tx/Transactor.h",
-     "body": "Can you move this to applySteps.h?",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352342120"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T19:02:27Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Added exception handling",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352365209"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T19:08:12Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "How do you simple exchange TxQApplyImpl to STTx ???  I don't think it is such easy, I think it was std::shared_ptr<STTx const> and then I change it",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352421251"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T19:09:46Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "see above",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352436323"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T19:09:52Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "see above",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352437238"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T19:16:13Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "> If that regular transaction is replaced with Batch Y, and one of Y's inners needs X to run first, both Batches pass admission but neither can proceed.\n\nWhy something can't proceed after replacement? It will be executed and maybe fail with some tec code.  Or you're talking about something else?",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352503309"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T19:21:00Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Right now `parent_` is dereferenced in exactly one place, `parent_->get().tx_` in `addTxToQueue`. Every other use (retrieveTxToReplace, calcSpendAndFee, applyImplPrelock, applyImpl, applyImplInner) is only an if (parent_)  check. So replacing the member from the heavy structure to just the tx is feasible.\nWe can just make the STTx as the member, and give it a value in the constructor. Please note, this is not getting rid of the TxQApplyImpl entirely, we just don't need it here. A sttx is enough",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4352546846"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-10-22T20:13:19Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Instead of introducing this new class, we can make MultiTxn not copiable/movable.\n  MultiTxn(MultiTxn const&) = delete;\n  MultiTxn& operator=(MultiTxn const&) = delete;\n\nAnd then the `std::vector<TxQApplyImpl>` won't pass the compilation, and we need to use std::deque< TxQApplyImpl>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4353042080"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-22T23:57:12Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Added unreachable",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4354764114"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T01:01:24Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "It is not  a bug since it is user problem to not to create collisions with the tickets and sequences. Anyway added additional check for ticket. Also added check with users ledger sle's  sequence if tx's sequence already stale.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355102313"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-23T01:23:14Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "`removeInnerTxs` erases the Batch's successor entries from `txQAccount.transactions`, but `accountNextIter` (and, when all successors are inners, `parentAccNextIter == end()`) was computed before that erasure and is still used below. The `hasNext` comparison is then on an invalidated map iterator, and `feeAllowsNext` can dereference `parentAccNextIter` at `end()`, which is undefined behavior when a queued Batch has same-account inners and a later by-fee candidate. Compute the successor after removing the Batch, or retain only stable sequence/account state rather than these iterators.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355209341"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-23T01:23:15Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The queue preflight requires every inner account to exist in the current `view_`: `applyImplPrelock()` returns `terNO_ACCOUNT` before the batch has been applied. This rejects a valid batch whenever an earlier inner creates the account used by a later inner (the batch implementation explicitly supports this via its per-inner batch view and `permitUncreatedAccount`); the same batch can therefore apply directly but fail with `temINVALID_INNER_BATCH` under congestion. Admission needs to model earlier inner effects or defer this account/ticket check until batch execution rather than validating each inner against the unchanged ledger view.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355209409"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T02:02:23Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "changed",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355396541"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T02:02:27Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "changed",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355396866"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T02:02:31Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "changed",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355397147"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T02:15:20Z",
-     "path": "include/xrpl/tx/Transactor.h",
-     "body": "It actually belongs here, as it is  sibling of preflight... invokePreflight and not participate in applySteps. The only reason why it is implementation in applySteps is because of internal templates usage. May be making that templates public is good candidate to some refactoring PR",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355458238"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T02:16:26Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "deque doesn't pass std::expect as it is not triviable copyable",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355463507"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T02:48:42Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "It is not valid.  \nAs both hasNext and feeAllowsNext are evaluated before removeInnerTxs. The lambda skips the candidate's own inners, so parentAccNextIter is either end() (in which case\n  hasNext == false short-circuits every dereference) or an entry that removeInnerTxs doesn't erase.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355614933"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T03:20:56Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Allowed for ticket, added comment why not for account.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355767733"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-23T03:46:19Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This admission check recognizes only sequence-based `TicketCreate` inners. A valid Batch can first consume an existing ticket with a ticket-based `TicketCreate`, which creates tickets starting at the account's current sequence, and then use one of those new tickets in a later inner. The direct Batch path applies that sequence correctly, but the queued path returns `terPRE_TICKET` here and rejects the whole Batch under congestion. Track ticket creation from ticket-based inners (including the sequence state after earlier inners), or explicitly reject this Batch shape during Batch preflight so direct and queued behavior do not diverge.\n\nThis issue also appears in the following locations of the same file:\n- line 973\n- line 1894",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4355882817"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T05:33:43Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Added partial fix, ticketed ticket will only be recognized if account have any other tx in queue that can determine the sequence, if there are no such txs batch will be rejected as there is no good way to predict which sequence will be at closed ledger.\n• ~973: ticket-based incoming txs don't depend on a queued predecessor, and for Batches the inner re-check plus rollback covers the rest.\n• ~1894: tickets are always ready, and it never checks whether a ticket exists.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356460357"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T05:33:59Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "Fixed, added checks for batch deadlocks through finding cycles",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356461653"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-23T05:45:23Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "The direct-apply fast path does not check the Batch outer's own `(account, SeqProxy)` against queued entries; it only checks the inner slots. If another queued Batch has an inner at the new Batch's outer sequence (or ticket), this path can apply the new outer and then `removeFromByFee()` sees `parentTx` and removes the other Batch, bypassing `retrieveTxToReplace()`'s explicit `parentTx` rejection. Check the outer slot for a queued inner before direct application, or route this collision through the same non-replacement path used for queued admission.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356525373"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T05:55:30Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "changed to shared_ptr<STTX>",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356580593"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-10-23T06:02:06Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This is intended. A directly applied tx always takes precedence over a queued entry at its slot, and the queued entry (or, for an inner, its whole Batch) is removed by removeFromByFee. That is the\n  same for regular txs and is covered in testBatch. retrieveTxToReplace only governs replacement within the queue. Inner slots are excluded from direct apply only because they have no post-apply\n  cleanup.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356618678"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-23T06:43:20Z",
-     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
-     "body": "This treats any inner that cannot be queued as a fatal Batch error, but `checkIsTxBlocker()` still applies the normal per-account blocker rule to each inner independently. For example, a valid `AccountDelete`/`SignerListSet` inner from the outer account sees the already-queued outer (and possibly earlier same-batch inners), returns `telCAN_NOT_QUEUE_BLOCKS`, and makes the whole Batch `temINVALID_INNER_BATCH`; the same Batch can apply directly because its inner runs in the Batch view. Blocker transactions are valid Batch inners and the outer plus same-Batch members need to be treated as one queue unit, or this supported Batch shape will fail whenever the Batch is congested.",
-     "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356863004"
-    }
-   ]
-  },
-  {
-   "number": 8627,
-   "title": "perf: Avoid memory allocations during Batch preflight checks",
-   "url": "https://github.com/XRPLF/rippled/pull/8627",
-   "state": "closed",
-   "author": "nbougalis",
-   "createdAt": "2026-10-21T04:09:44Z",
-   "updatedAt": "2026-11-11T23:46:19Z",
-   "closedAt": "2026-11-11T23:46:18Z",
-   "labels": [
-    "Ready to merge"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-10-21T04:12:15Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8627?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#issuecomment-6307851935"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-04T23:15:41Z",
-     "body": "@nbougalis is this ready to merge?",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#issuecomment-6644714433"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nRemove the per-insertion heap allocations from `Batch::preflight`. The duplicate-inner-transaction and duplicate-sequence/ticket checks used an `std::unordered_set` and an `std::unordered_map` of `std::unordered_set`s; they are now `std::flat_set`s backed by a `boost::container::small_vector` sized to `kMaxBatchTxCount`, so neither container ever leaves inline storage.\n\n## Context of Change\n\n`Batch::preflight` runs for every submitted and relayed Batch, including those about to be rejected, and the two containers it used allocate per node (and, for the map, per distinct account) to hold at most eight entries. The map of sets is flattened to a set of `(account, sequence-or-ticket)` pairs: pair membership was the only query, and the preceding `temSEQ_AND_TICKET` checks already guarantee exactly one of `Sequence` and `TicketSequence` is set, so the two insert sites collapse into one. Sequences and tickets keep sharing one key space per account, and the checks run at the same point in the per-inner loop, so every result code is unchanged. No amendment is needed.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\nThe change is internal to `Batch::preflight`; no `libxrpl` interface changes.\n\n## Before / After\n\n1. Improvement to existing functionality.\n2. Memory allocation behavior of `Batch::preflight`; transaction results are unchanged.\n3. Preflight of Batch transactions on the submit and relay paths (`checkValidity`, `TxQ::apply`, ledger building).\n4. No effect on concurrent processing: no locks, threads, or async work are involved.\n\n## Test Plan\n\nExisting `xrpl.app.Batch` unit tests, which assert the `temREDUNDANT` and `temSEQ_AND_TICKET` results for duplicate inners, sequences, and tickets across all four batch modes.",
-   "merged": true,
-   "mergedAt": "2026-11-11T23:46:18Z",
-   "draft": false,
-   "base": "develop",
-   "head": "nbougalis:batch-mem",
-   "additions": 29,
-   "deletions": 25,
-   "changedFiles": 1,
-   "commits": 2,
-   "reviewComments": 7,
-   "reviews": [
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-21T04:19:04Z",
-     "body": "### 🟢 Approval recommended\n\nThe bounded container changes preserve validation behavior, with only an optional comment correction remaining.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Fix typo and remove redundant “when” in comment](https://github.com/XRPLF/rippled/pull/8627#discussion_r4332991744) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nOptimizes `Batch::preflight` duplicate checks by replacing node-based containers with inline-backed flat sets while preserving validation behavior.\n\n**Changes:**\n- Uses inline storage sized to `kMaxBatchTxCount`.\n- Combines account sequence/ticket tracking into a set of pairs.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Replaces allocating duplicate-check containers and consolidates sequence/ticket insertion. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-10-21T19:03:07Z",
-     "body": ""
-    },
-    {
-     "author": "nbougalis",
-     "state": "COMMENTED",
-     "date": "2026-10-22T18:12:33Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-22T18:19:28Z",
-     "body": "### 🟢 Approval recommended\n\nThe bounded container replacement preserves duplicate-detection semantics and validation order, with no unresolved findings.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Fix typo and remove redundant “when” in comment](https://github.com/XRPLF/rippled/pull/8627#discussion_r4332991744)\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "dangell7",
-     "state": "APPROVED",
-     "date": "2026-10-23T16:19:17Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "APPROVED",
-     "date": "2026-10-30T19:30:02Z",
-     "body": ""
-    },
-    {
-     "author": "a1q123456",
-     "state": "APPROVED",
-     "date": "2026-11-02T19:53:19Z",
-     "body": "Looks good in general but left some nits, approving."
-    },
-    {
-     "author": "nbougalis",
-     "state": "COMMENTED",
-     "date": "2026-11-11T19:54:05Z",
-     "body": ""
-    },
-    {
-     "author": "nbougalis",
-     "state": "COMMENTED",
-     "date": "2026-11-11T19:55:10Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "Copilot",
-     "date": "2026-10-21T04:19:03Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Optional: remove the extra “when” and correct “exced” to “exceed” in this comment.",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4332991744"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-10-21T19:03:07Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "```suggestion\n            auto const seqOrTicket = stx.getSeqProxy().value();\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4340799392"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-10-22T18:12:33Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Nice - I adopted this, in a slightly reworded version.",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4351879581"
-    },
-    {
-     "author": "a1q123456",
-     "date": "2026-11-02T19:47:19Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Not a blocker but I think `boost::container::static_vector` could be a better choice because we'll never push kMaxBatchTxCount + 1 elements.",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4446972423"
-    },
-    {
-     "author": "a1q123456",
-     "date": "2026-11-02T19:51:25Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Not a blocker: We repeatedly read `sfSequence` and the new code we introduced calls `getSeqProxy` which also reads `sfSequence` again. I think  we can have a variable to cache the data",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4447012265"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-11-11T19:54:05Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "I don't think I can easily use `getSeqProxy` for these checks without requiring an amendment:\n\n```\n        // Check that Sequence and TicketSequence are not both present\n        if (stx.isFieldPresent(sfTicketSequence) && stx.getFieldU32(sfSequence) != 0)\n        {\n            JLOG(ctx.j.debug()) << \"BatchTrace[\" << parentBatchId << \"]: \"\n                                << \"inner txn must have exactly one of Sequence and \"\n                                   \"TicketSequence. \"\n                                << \"txID: \" << hash;\n            return temSEQ_AND_TICKET;\n        }\n\n        // Verify that either Sequence or TicketSequence is present\n        if (!stx.isFieldPresent(sfTicketSequence) && stx.getFieldU32(sfSequence) == 0)\n        {\n            JLOG(ctx.j.debug()) << \"BatchTrace[\" << parentBatchId << \"]: \"\n                                << \"inner txn must have either Sequence or \"\n                                   \"TicketSequence. \"\n                                << \"txID: \" << hash;\n            return temSEQ_AND_TICKET;\n        }\n```\n\nI am happy leaving this as is.",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4542607150"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-11-11T19:55:10Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "~This is a fair point. There should be no performance gain and, as you say, no problem since we'll never push `kMaxBatchTxCount + 1` elements. I'll make this change.~\n\nI don't think we can do this: libstdc++ `std::flat_set` hard-requires `is_nothrow_swappable_v<_KeyContainer>` (at least as of `gcc 15.3.0` which is what I'm using locally), and `boost::container::static_vector::swap` is not declared `noexcept`.",
-     "url": "https://github.com/XRPLF/rippled/pull/8627#discussion_r4542617250"
-    }
-   ]
   }
  ],
- "issues": [],
+ "issues": [
+  {
+   "number": 7202,
+   "title": "Batch RPC requests silently ignore root-level api_version",
+   "url": "https://github.com/XRPLF/rippled/issues/7202",
+   "state": "open",
+   "author": "mvadari",
+   "createdAt": "2026-05-13T19:25:10Z",
+   "updatedAt": "2026-11-29T18:52:53Z",
+   "closedAt": null,
+   "labels": [
+    "Bug",
+    "AI Triage"
+   ],
+   "comments": 0,
+   "body": "1. 1. 1. 1. 1. BUG-GG002: Batch RPC requests silently ignore root-level api\\_version\n\n\\***Severity**\\*: MEDIUM \\\n\\***Attack vector**\\*: AV-001\n\nWhen processing HTTP JSON-RPC batch requests, the server correctly iterates over the array of commands. If an individual command does not specify an \\`api\\_version\\`, the code contains fallback logic explicitly intended to check if the \\`api\\_version\\` was specified at the root of the batch request (as noted by the comment \"for batch request, api\\_version may be at a different level\"). However, due to a bug, the fallback logic incorrectly passes \\`jsonRPC\\` (the individual command object) to \\`getAPIVersionNumber\\` instead of \\`jsonOrig\\` (the root batch request object). As a result, a root-level \\`api\\_version\\` is completely ignored, and the commands silently default to API version 1, bypassing any version-dependent validation or behavior gating.\n\n\\***Root cause**\\*: In \\`ServerHandler::processRequest\\`, the variable \\`jsonRPC\\` is passed to \\`getAPIVersionNumber\\` instead of \\`jsonOrig\\` during the fallback check for batch requests.\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:664-668\\`\\\n\\`\\`\\`cpp\\\nif (apiVersion == RPC::apiVersionIfUnspecified && batch)\\\n\\{\\\n// for batch request, api\\_version may be at a different level\\\napiVersion = RPC::getAPIVersionNumber(jsonRPC, app\\_.config.BETA\\_RPC\\_API);\\\n\\}\\\n\\`\\`\\`\n\n\\***Exploit scenario**\\*: 1. A client sends an HTTP JSON-RPC batch request specifying \\`\"api\\_version\": 2\\` at the root level, expecting V2 semantics for all commands in the batch.\\\n2. The server processes the commands, fails to find \\`api\\_version\\` in the individual command parameters, and falls back to checking the root.\\\n3. Because of the bug, the server re-checks the individual command, fails again, and assigns API version 1.\\\n4. The commands execute with legacy V1 behavior, potentially causing unexpected correctness issues or bypassing stricter V2 parameter validation.\n\n\\***Financial impact**\\*: null\n\n\\***Invariant gap**\\*: Version-dependent behavior should be consistently applied based on the API version requested by the client, but batch transport layer parsing fails to correctly extract it.\n\n\\***Suggested fix**\\*: Change \\`RPC::getAPIVersionNumber(jsonRPC, ...)\\` to \\`RPC::getAPIVersionNumber(jsonOrig, ...)\\` in the batch fallback block.\n\n\\<details\\>\\\n\\<summary\\>Triage Details\\</summary\\>\n\n\\***Status**\\*: ✅ Verified\n\nConfirmed at ServerHandler.cpp lines 664-668. The comment says 'for batch request, api\\_version may be at a different level' — clearly intending to check the root-level jsonOrig. But the code passes jsonRPC (the individual batch item) to getAPIVersionNumber. Since we already checked jsonRPC\\[jss::params\\]\\[0\\] at lines 657-661 and it returned apiVersionIfUnspecified, checking jsonRPC itself only finds api\\_version if it's at the batch item's top level — NOT at the root batch level (jsonOrig). The function getAPIVersionNumber returns apiVersionIfUnspecified when the field is absent, so this second check just returns apiVersionIfUnspecified again for the common case. Root-level api\\_version specification in batch requests is silently ignored, and all batch items default to API v1.\n\n\\***Final severity**\\*: LOW\n\n\\***Action**\\*: Next Release\n\nThe code clearly intends to support root-level api\\_version for batch requests (as shown by the comment), but the implementation is broken. This causes silent API version downgrade, which could lead to incorrect client behavior if V2 semantics differ significantly from V1.\n\nChange line 667 from RPC::getAPIVersionNumber(jsonRPC, ...) to RPC::getAPIVersionNumber(jsonOrig, ...) to correctly check the root-level batch request for api\\_version.\n\n\\</details\\>\n\n---\n\n### Additional Context\n\n## RPC Verdict Report\n\n**Pattern**: AC — Batch RPC ignores root-level api\\_version\n\n**Handler**: Batch dispatch in rippled/src/xrpld/rpc/detail/ServerHandler.cpp\n\n**Registered Role**: Role::USER — public HTTP \\| Transport: HTTP\n\n**Verdict**: ⚠️ Code Improvement Needed \\| Confidence: 83%\n\n### Root Cause\n\nBatch requests ignore any root-level api\\_version; each item must carry its own. Clients sending a shared api\\_version silently get the wrong version applied. Fix: propagate root-level api\\_version as default to each item if the item lacks its own.\n\n```cpp\n// ServerHandler.cpp — BUG: root-level api_version not propagated to batch items\n// Batch request: {\"api_version\": 2, \"method\": \"batch\", \"params\": [{...}]}\n// For each item in batch:\nfor (auto& item : batchItems)\n{\n // BUG: item[jss::api_version] not set if item lacks it\n // Root-level api_version is silently ignored\n processRequest(item, context); // uses default version, not root's version 2\n}\n```\n\n### Suggested Fix\n\n```cpp\n// Propagate root api_version to items that lack their own:\nfor (auto& item : batchItems)\n{\n if (!item.isMember(jss::api_version) && request.isMember(jss::api_version))\n item[jss::api_version] = request[jss::api_version]; // inherit root version\n processRequest(item, context);\n}\n```\n\n### Reproduction Tests — src/test/rpc/Batch\\_test.cpp\n\n```cpp\nvoid testBatchRootApiVersionIgnored(FeatureBitset features)\n{\n testcase(\"batch: root-level api_version not propagated to items (documents gap)\");\n using namespace jtx;\n\n Env env{*this, features};\n env.close;\n\n // Batch request with root-level api_version=2\n // Items do NOT specify their own api_version\n Json::Value batchRequest;\n batchRequest[\"method\"] = \"batch\";\n batchRequest[jss::api_version] = 2; // root-level version\n batchRequest[\"params\"] = Json::arrayValue;\n\n Json::Value item1;\n item1[\"method\"] = \"server_info\";\n // No api_version on item — should inherit root's v2\n batchRequest[\"params\"].append(item1);\n\n auto jv = env.rpc(\"json\", batchRequest.toStyledString);\n auto const& result = jv[jss::result];\n\n // If batch is supported: check results use api_version=2 format\n // BEFORE fix: item uses default v1 (ignores root api_version=2)\n // AFTER fix: item uses v2 (inherits root api_version)\n\n // Accept: batch may not be implemented in this build\n BEAST_EXPECT(result.isMember(jss::error) ||\n result.isMember(\"result\"));\n}\n\nvoid testBatchItemOverridesRootApiVersion(FeatureBitset features)\n{\n testcase(\"batch: item api_version overrides root api_version\");\n using namespace jtx;\n\n Env env{*this, features};\n\n // Item explicitly specifies v1, root says v2\n // Item's own api_version should take precedence\n Json::Value batchRequest;\n batchRequest[\"method\"] = \"batch\";\n batchRequest[jss::api_version] = 2; // root says v2\n batchRequest[\"params\"] = Json::arrayValue;\n\n Json::Value item1;\n item1[\"method\"] = \"server_info\";\n item1[jss::api_version] = 1; // item says v1 — should win\n batchRequest[\"params\"].append(item1);\n\n auto jv = env.rpc(\"json\", batchRequest.toStyledString);\n // Item should use v1 format (its own override takes precedence)\n BEAST_EXPECT(jv[jss::result].isMember(jss::error) ||\n jv[jss::result].isMember(\"result\"));\n}\n\nvoid testBatchApiVersionConsistency(FeatureBitset features)\n{\n testcase(\"batch: all items without api_version use same default\");\n using namespace jtx;\n\n Env env{*this, features};\n\n // Two items, no api_version on either\n // Both should use the same default version\n Json::Value batchRequest;\n batchRequest[\"method\"] = \"batch\";\n batchRequest[\"params\"] = Json::arrayValue;\n\n Json::Value item1;\n item1[\"method\"] = \"server_info\";\n Json::Value item2;\n item2[\"method\"] = \"ledger_closed\";\n\n batchRequest[\"params\"].append(item1);\n batchRequest[\"params\"].append(item2);\n\n auto jv = env.rpc(\"json\", batchRequest.toStyledString);\n // Both items should succeed or both return same error type\n BEAST_EXPECT(jv[jss::result].isMember(jss::error) ||\n jv[jss::result].isMember(\"result\"));\n}\n```\n\n### Build & Run\n\n```bash\ncmake --build rippled/build/Debug --target rippled\nrippled/build/Debug/rippled --unittest ripple.rpc.Batch\n```\n\n---\n\nCo-authored by [Augment Code](https://www.augmentcode.com/?utm_source=atlassian&utm_medium=jira_comment&utm_campaign=jira)"
+  },
+  {
+   "number": 7461,
+   "title": "HTTP batch error paths echo full request without secret masking",
+   "url": "https://github.com/XRPLF/rippled/issues/7461",
+   "state": "open",
+   "author": "mvadari",
+   "createdAt": "2026-06-10T17:49:08Z",
+   "updatedAt": "2026-11-29T18:37:22Z",
+   "closedAt": null,
+   "labels": [
+    "Bug",
+    "AI Triage"
+   ],
+   "comments": 3,
+   "body": "1. BUG-G002: HTTP batch error paths echo full request without secret masking\n\n*Severity*: MEDIUM *Attack vector*: AV-004\n\nMultiple error paths in HTTP batch request processing copy the full individual request JSON into the error response without applying any sensitive-field masking. This affects: invalid API version (line 643), server overloaded (lines 685-688), forbidden (lines 700-701), null method (lines 714-715), method not string (lines 729-730), and empty method (lines 744-745). All of these either set r\\[jss::request\\]=jsonRPC or r=jsonRPC (copying the entire request object) without masking.\n\n*Root cause*: The batch error handling uses shortcut error returns that bypass the masking code at lines 888-900, which only applies to the main handler execution error path for non-batch requests.\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:643-644\\`\\`\\`\\`cppr\\[jss::request\\] = jsonRPC; // invalid API version, no masking\\`\\`\\`\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:685-688\\`\\`\\`\\`cppJson::Value r = jsonRPC; // server overloaded, copies FULL requestr\\[jss::error\\] = make\\_json\\_error(server\\_overloaded, \"Server is overloaded\");\\`\\`\\`\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:700-701\\`\\`\\`\\`cppJson::Value r = jsonRPC; // forbidden, copies FULL requestr\\[jss::error\\] = make\\_json\\_error(forbidden, \"Forbidden\");\\`\\`\\`\n\n*Exploit scenario*: 1. Send HTTP batch request: \\{\"method\":\"batch\",\"params\":\\[\\{\"method\":\"sign\",\"params\":\\[\\{\"secret\":\"sMySecretKey\"\\}\\],\"api\\_version\":\"invalid\"\\}\\]\\}2. The batch item fails API version validation.3. Response includes r\\[jss::request\\] = jsonRPC, echoing the full batch item including the nested secret in cleartext.4. Same vulnerability exists when the server is overloaded (503) or the role is forbidden (403) for batch items.\n\n*Financial impact*: Same as BUG-G001 - secrets in batch requests that fail early validation are echoed back in cleartext.\n\n*Invariant gap*: No masking on batch error paths. The masking logic at lines 888-900 only covers the non-batch main error path.\n\n*Suggested fix*: Apply the same maskSensitiveFields helper on all batch error paths before including request data in responses."
+  }
+ ],
  "proposals": [
   {
    "number": 316,
