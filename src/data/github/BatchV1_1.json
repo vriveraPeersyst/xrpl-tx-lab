@@ -1,6 +1,6 @@
 {
  "name": "BatchV1_1",
- "fetchedAt": "2026-11-30T09:01:34.004Z",
+ "fetchedAt": "2026-12-01T09:01:37.244Z",
  "summary": {
   "status": "in development",
   "prs": 7,
@@ -22,10 +22,10 @@
    "mvadari/batch-signer-check-cleanup",
    "ripple/custody-old-batch-cmpt"
   ],
-  "lastActivity": "2026-11-29T19:01:35Z",
+  "lastActivity": "2026-11-30T17:30:41Z",
   "lastMerged": "2026-07-02T19:05:46Z",
   "release": "3.3.0",
-  "totalComments": 266
+  "totalComments": 268
  },
  "release": {
   "version": "3.3.0",
@@ -41,7 +41,7 @@
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-10-06T00:38:42Z",
-   "updatedAt": "2026-11-29T19:01:35Z",
+   "updatedAt": "2026-11-30T17:30:41Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -110,16 +110,28 @@
      "date": "2026-11-29T18:43:17Z",
      "body": "@xrplf-bot please review",
      "url": "https://github.com/XRPLF/rippled/pull/8505#issuecomment-7260705423"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-11-30T17:27:54Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8505#issuecomment-7286336499"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-11-30T17:28:05Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8505#issuecomment-7286341859"
     }
    ],
-   "body": "## High Level Overview of Change\n\nAPI version 3 (beta, needs `[beta_rpc_api]`) serves a JSON-RPC (HTTP) request body that is a JSON array as a JSON-RPC 2.0 batch. Each entry is a request of its own, with its own `id` and its arguments in `params` as in a lone request. The reply is an array at HTTP 200 with one response object for each entry, in the order of the request.\n\nAn array that the server cannot serve as a batch gets a JSON-RPC error object at HTTP 400, at every API version.\n\nStack: after #8504.\nPosition: 26 of 30\n\n## Context of Change\n\nReach: a JSON-RPC (HTTP) body that is a JSON array. The server serves it as a batch only when an entry names API version 3, a beta version that needs `[beta_rpc_api]`. Each other array gets the error object, at every API version.\n\n- One batch is served at one API version. One entry or more must name `api_version` 3 or above, in its `params` or at its top level, and the server must serve that version. An entry that names no version is served at it.\n- An array holds at most 100 entries (`rpc::tuning::kMaxBatchEntries`, the limit of a `method: \"batch\"` request). The count is checked before an entry is read.\n- An array that is refused as a whole gets one error object with a null `id`, and is charged as a malformed request: `Request is empty`, `Batch has too many entries`, `Batch requires API version 3 or above`, `Batch entries name different versions` (code -32600, the reason in `data`), and `invalid_API_version` (code -32606) when the array names a version only in entries whose version the server does not serve.\n- An entry that is not a JSON object gets -32600 with `Request is not a JSON object` in its place in the reply, and an entry that names a version that the server does not serve gets -32606. An array in which no entry is an object gets HTTP 400 and one error object for each entry. Each such entry is charged.\n- An entry with no `id` gets a response object with a null `id`.\n- A batch from a sender at the drop threshold gets one `Server is overloaded` entry (-32604) for each entry, as a `method: \"batch\"` request does. The reply array has the size of the request array.\n- `ServerHandler.cpp`: `parseBody` passes an array on. `screenBody` finds the form of a body, `BodyForm` (`Lone`, `MethodBatch`, `ArrayBatch`). The request loop serves the entries of the two batch forms. `RequestForm` gets the value `ArrayEntry`: the arguments and the admin login of the entry are in `params`, and the entry can name its API version at its top level too. `BodyShape::status` is the HTTP status of a batch reply.\n- The error object for a `method: \"batch\"` request that is refused as a whole at version 3 is in #8503. This change adds only the array form.\n\n### Tests\n\n- Suite `ApiVersion3` (2 cases): each entry of an array in the two orders; a server with no `[beta_rpc_api]`. The overload case sends the two batch forms.\n- Suite `RequestScreening`: the array rows in the table of unread bodies, each with its charge, and \"An array with no JSON object gets one error object for each entry\" below and at the drop threshold.\n- Suite `SecretCanary` sends each command in an array. Two lines of `testRPCRequests` in the suite `ServerStatus` have these replies.\n\n## API Impact\n\n- [x] Public API: New feature (new methods and/or new fields)\n- [x] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n\n`API-CHANGELOG.md` has one entry under \"Breaking changes in 3.6.0\" (the reply to an array that the server cannot serve) and one entry under \"Additions in 3.6.0\".",
+   "body": "## High Level Overview of Change\n\nAPI version 3 (beta, needs `[beta_rpc_api]`) serves a JSON-RPC (HTTP) request body that is a JSON array as a JSON-RPC 2.0 batch. Each entry is a request of its own, with its own `id` and its arguments in `params` as in a lone request. The reply is an array at HTTP 200 with one response object for each entry, in the order of the request.\n\nAn array that the server cannot serve as a batch gets a JSON-RPC error object at HTTP 400, at every API version.\n\nStack: after #8504.\nPosition: 26 of 30\n\n## Context of Change\n\nReach: a JSON-RPC (HTTP) body that is a JSON array. The server serves it as a batch only when an entry names API version 3, a beta version that needs `[beta_rpc_api]`. Each other array gets the error object, at every API version.\n\n- One batch is served at one API version. One entry or more must name `api_version` 3 or above, in its `params` or at its top level, and the server must serve that version. An entry that names no version is served at it.\n- An array holds at most 100 entries (`rpc::tuning::kMaxBatchEntries`, the limit of a `method: \"batch\"` request). The count is checked before an entry is read.\n- An array that is refused as a whole gets one error object with a null `id`, and is charged as a malformed request: `Request is empty`, `Batch has too many entries`, `Batch requires API version 3 or above`, `Batch entries name different versions` (code -32600, the reason in `data`), and `invalid_API_version` (code -32606) when the array names a version only in entries whose version the server does not serve.\n- An entry that is not a JSON object gets -32600 with `Request is not a JSON object` in its place in the reply, and an entry that names a version that the server does not serve gets -32606. An array in which no entry is an object gets HTTP 400 and one error object for each entry. Each such entry is charged.\n- An entry with no `id` gets a response object with a null `id`.\n- A batch from a sender at the drop threshold gets one `Server is overloaded` entry (-32604) for each entry, as a `method: \"batch\"` request does. An entry that is not a JSON object, or that names a version that the server does not serve, gets its own error. The reply array has the size of the request array.\n- `ServerHandler.cpp`: `parseBody` passes an array on. `screenBody` finds the form of a body, `BodyForm` (`Lone`, `MethodBatch`, `ArrayBatch`). The request loop serves the entries of the two batch forms. `RequestForm` gets the value `ArrayEntry`: the arguments and the admin login of the entry are in `params`, and the entry can name its API version at its top level too. `BodyShape::status` is the HTTP status of a batch reply.\n- The error object for a `method: \"batch\"` request that is refused as a whole at version 3 is in #8503. This change adds only the array form.\n\n### Tests\n\n- Suite `ApiVersion3` (2 cases): each entry of an array in the two orders; a server with no `[beta_rpc_api]`. The overload case sends the two batch forms.\n- Suite `RequestScreening`: the array rows in the table of unread bodies, each with its charge, and \"An array with no JSON object gets one error object for each entry\" below and at the drop threshold.\n- Suite `SecretCanary` sends each command in an array. Two lines of `testRPCRequests` in the suite `ServerStatus` have these replies.\n\n## API Impact\n\n- [x] Public API: New feature (new methods and/or new fields)\n- [x] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n\n`API-CHANGELOG.md` has one entry under \"Breaking changes in 3.6.0\" (the reply to an array that the server cannot serve) and one entry under \"Additions in 3.6.0\".",
    "merged": false,
    "mergedAt": null,
    "draft": false,
    "base": "bthomee/rpc-20-websocket-envelope",
    "head": "XRPLF:bthomee/rpc-21-batch",
-   "additions": 416,
-   "deletions": 69,
+   "additions": 399,
+   "deletions": 57,
    "changedFiles": 9,
    "commits": 1,
    "reviewComments": 24,
@@ -591,7 +603,7 @@
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-10-06T00:38:22Z",
-   "updatedAt": "2026-11-29T18:59:57Z",
+   "updatedAt": "2026-11-30T17:26:51Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -656,7 +668,7 @@
    "draft": false,
    "base": "bthomee/rpc-11-unread-body-reasons",
    "head": "XRPLF:bthomee/rpc-12-batch-identity",
-   "additions": 67,
+   "additions": 68,
    "deletions": 12,
    "changedFiles": 3,
    "commits": 1,
