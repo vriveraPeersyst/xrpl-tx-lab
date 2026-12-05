@@ -1,19 +1,19 @@
 {
  "name": "Checks",
- "fetchedAt": "2026-12-04T09:02:00.134Z",
+ "fetchedAt": "2026-12-05T09:02:04.596Z",
  "summary": {
   "status": "in development",
   "prs": 12,
-  "open": 6,
-  "merged": 3,
+  "open": 5,
+  "merged": 4,
   "issues": 0,
   "proposals": 1,
   "branches": [
    "a1q123456/tighten-vault-and-loan-delete-invariant-checks",
    "pratik/Add_checks_db_objects"
   ],
-  "lastActivity": "2026-12-01T20:34:15Z",
-  "lastMerged": "2026-11-11T23:46:18Z",
+  "lastActivity": "2026-12-05T00:58:56Z",
+  "lastMerged": "2026-12-05T00:58:54Z",
   "release": "0.90.0",
   "totalComments": 452
  },
@@ -28,11 +28,11 @@
    "number": 8743,
    "title": "refactor: Remove redundant BatchSigner checks from Batch preflight",
    "url": "https://github.com/XRPLF/rippled/pull/8743",
-   "state": "open",
+   "state": "closed",
    "author": "mvadari",
    "createdAt": "2026-11-20T17:16:00Z",
-   "updatedAt": "2026-12-01T20:34:15Z",
-   "closedAt": null,
+   "updatedAt": "2026-12-05T00:58:56Z",
+   "closedAt": "2026-12-05T00:58:54Z",
    "labels": [
     "Ready to merge"
    ],
@@ -45,8 +45,8 @@
     }
    ],
    "body": "## High Level Overview of Change\n\nRemove the separate duplicate, unsorted, and outer-account checks from the BatchSigner loop in `Batch::preflightSigValidated`. The required-signer membership check after them already rejects all three cases.\n\n## Context of Change\n\nThe membership walk requires each signer to be the next entry in the sorted, de-duplicated list of required signers. That list never contains the outer account. An unsorted signer, a duplicate signer, or the outer account therefore fails the walk with the same `temBAD_SIGNER` result. The removed checks only added specific log messages.\n\nA zero signer is the one exception. A zero `Delegate` on an inner transaction makes zero a required signer, so an explicit check still rejects a zero BatchSigner with `temBAD_SIGNER`.\n\nNo result code changes, so no amendment is needed.\n\n## API Impact\n\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\n## Test Plan\n\nExisting `xrpl.app.Batch` tests for unsorted signers, duplicate signers, and the outer account as signer expect `temBAD_SIGNER`. A new case in `testBatchDelegateConsent` covers an inner transaction delegated to the zero account with a matching zero BatchSigner; it fails with `tefBAD_AUTH` without the zero-signer check. `xrpl.app.Batch` passes locally.",
-   "merged": false,
-   "mergedAt": null,
+   "merged": true,
+   "mergedAt": "2026-12-05T00:58:54Z",
    "draft": false,
    "base": "develop",
    "head": "XRPLF:mvadari/batch-signer-check-cleanup",

@@ -1,11 +1,11 @@
 {
  "name": "AMM",
- "fetchedAt": "2026-12-04T09:01:02.210Z",
+ "fetchedAt": "2026-12-05T09:00:59.501Z",
  "summary": {
   "status": "in development",
   "prs": 12,
-  "open": 6,
-  "merged": 6,
+  "open": 7,
+  "merged": 5,
   "issues": 0,
   "proposals": 5,
   "branches": [
@@ -18,10 +18,10 @@
    "mvadari/rearch/mptoken-deleteAMMMPToken",
    "xrplf/amm-curves"
   ],
-  "lastActivity": "2026-11-03T20:41:29Z",
+  "lastActivity": "2026-12-04T16:39:10Z",
   "lastMerged": "2026-10-22T16:02:59Z",
   "release": "1.12.0",
-  "totalComments": 475
+  "totalComments": 418
  },
  "release": {
   "version": "1.12.0",
@@ -30,6 +30,38 @@
   "excerpt": "`AMM`"
  },
  "prs": [
+  {
+   "number": 8830,
+   "title": "fix: Assert minTokens is set when AMM vote slots are full",
+   "url": "https://github.com/XRPLF/rippled/pull/8830",
+   "state": "open",
+   "author": "svirdi-ripple",
+   "createdAt": "2026-12-04T16:27:45Z",
+   "updatedAt": "2026-12-04T16:39:10Z",
+   "closedAt": null,
+   "labels": [],
+   "comments": [],
+   "body": "## High Level Overview of Change\n\nFixes #6660: adds a defensive assertion in `applyVote` (`src/libxrpl/tx/transactors/dex/AMMVote.cpp`) that `minTokens` is set whenever all AMM vote slots are full.\n\n```cpp\nXRPL_ASSERT_IF(\n    updatedVoteSlots.size() >= kVoteMaxSlots,\n    minTokens.has_value(),\n    \"xrpl::applyVote : minimum tokens set when slots are full\");\n```\n\n## Context of Change\n\nWhen all vote slots are full, `applyVote` dereferences the `std::optional<STAmount> minTokens` to decide whether a new voter replaces the smallest holder. This is safe today: the slots can only be filled by the vote slot loop, which sets `minTokens` for every slot it keeps. But the invariant was implicit, documented only by a `NOLINT(bugprone-unchecked-optional-access)` suppression, so a future change to the loop could turn the dereference into undefined behavior silently.\n\nThe assertion makes the invariant explicit, so a violation fails in debug builds and is reported during fuzzing.\n\nNotes on the approach:\n\n- **`XRPL_ASSERT_IF` rather than a plain `XRPL_ASSERT(minTokens.has_value(), ...)`:** `minTokens` is legitimately empty when the slots are *not* full, for example when every previous voter has withdrawn their LP tokens (covered by the \"accounts then withdraw all tokens\" case in `testFeeVote`). The guard limits the check to the case where the dereference happens. There is precedent for a non-amendment guard in the SHAMap code (`treeNode->isLeaf()`).\n- **Placed before the `if` / `else if` chain** because the dereference is inside an `else if` condition, where a statement cannot be inserted without restructuring the existing logic.\n- The `NOLINTBEGIN`/`NOLINTEND` suppression is kept, since clang-tidy cannot connect the guard to the `else if` branch.\n- No amendment is needed: the assertion is stripped from release builds and does not change transaction processing.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\nNo API, protocol, or behavior impact.\n\n## Test Plan\n\nDebug build, so the new assertion is active:\n\n```\n./xrpld --unittest xrpl.app.AMM --unittest-jobs 4\n```\n\n- [x] 6 AMM suites (`AMM`, `AMMMPT`, `AMMExtended`, `AMMExtendedMPT`, `AMMClawback`, `AMMClawbackMPT`): 317 cases, 245,093 tests, 0 failures.\n- [x] `testFeeVote` reaches the guarded path (eight votes fill all slots, then a new account votes) and the \"accounts withdraw all tokens\" case where the guard is false; the assertion does not fire in either.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "svirdi-ripple:fix/6660-ammvote-assert",
+   "additions": 6,
+   "deletions": 0,
+   "changedFiles": 1,
+   "commits": 1,
+   "reviewComments": 0,
+   "reviews": [
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-04T16:39:10Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues remain for the change making the AMM voting invariant explicit before `minTokens` is dereferenced.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nAddresses #6660 by making the AMM voting invariant explicit before `minTokens` is dereferenced.\n\n**Changes:**\n- Adds a conditional assertion requiring `minTokens` when vote slots are full.\n- Documents why full slots guarantee a minimum token value, without changing release transaction behavior.\n\n| File | Description |\n| ---- | ----------- |\n| src/​libxrpl/​tx/​transactors/​dex/​AMMVote.cpp | Adds the defensive assertion and explains its invariant. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    }
+   ],
+   "reviewCommentsList": []
+  },
   {
    "number": 6605,
    "title": "feat(clamm): implement XLS-99 Concentrated Liquidity AMM",
@@ -3019,405 +3051,6 @@
      "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
      "body": "The comment says the bidder pays max(bidPrice, computedPrice), but under fixCleanup3_4_0 `computedPrice` may be clamped to `effectivePrice` first. Updating the comment would avoid misleading future readers when debugging bid price selection.",
      "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3814198484"
-    }
-   ]
-  },
-  {
-   "number": 7418,
-   "title": "feat: Enforce MPT CanTransfer on AMM LPTokens transfers",
-   "url": "https://github.com/XRPLF/rippled/pull/7418",
-   "state": "closed",
-   "author": "gregtatcam",
-   "createdAt": "2026-06-05T23:35:15Z",
-   "updatedAt": "2026-08-17T21:34:14Z",
-   "closedAt": "2026-08-17T21:34:12Z",
-   "labels": [
-    "Ready to merge"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-06-06T00:08:22Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/7418?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#issuecomment-4636531571"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-26T22:49:31Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#issuecomment-4813931210"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-07-06T23:13:54Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#issuecomment-4898457448"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nWhen an AMM pool asset is an MPT, transfers of that AMM's LPToken between holders are now only permitted if the MPT has lsfMPTCanTransfer set (or the LPToken sender is the MPT's issuer). This makes a non-transferable pool MPT block LPToken movement in exactly the same way a frozen pool asset already does, via the canTransfer() helper for MPTIssue.\n\n### API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\n## Test Plan\n\nExtended LPTokenTransfer_test.",
-   "merged": true,
-   "mergedAt": "2026-08-17T21:34:12Z",
-   "draft": false,
-   "base": "develop",
-   "head": "XRPLF:gregtatcam/mpt/transferable-lptokens",
-   "additions": 200,
-   "deletions": 2,
-   "changedFiles": 5,
-   "commits": 12,
-   "reviewComments": 21,
-   "reviews": [
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-06-05T23:38:41Z",
-     "body": "No issues.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-07-06T23:17:11Z",
-     "body": "No issues.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-04T19:04:13Z",
-     "body": ""
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-04T19:17:48Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-04T19:20:04Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-04T19:23:00Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-04T19:23:43Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-04T19:24:11Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-04T19:47:48Z",
-     "body": "The change adds a well-scoped canTransferLPToken() helper mirroring the existing isLPTokenFrozen() pattern, and wires it into the two call sites (accountHolds/getLineIfUsable-derived spendable-balance check, and DirectStep's redeem-hop check) that need it to keep non-transferable-MPT LPTokens behaving like frozen LPTokens. The logic is internally consistent: the helper is a no-op unless the LPToken issuer is actually an AMM account, the redeem-hop-only check in DirectStep is correct because a trustline hop always has one endpoint equal to the currency issuer, and the self-referential from==to==account check in accountHolds correctly models the issuer-exemption semantics of canTransfer(). Tests cover both the direct-payment and offer-funding paths for MPT pool assets with/without CanTransfer. No clear correctness or security bugs found in the changed lines."
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-05T14:27:36Z",
-     "body": "This is a well-scoped, carefully-reasoned change that extends the existing frozen-pool-asset handling to non-transferable MPT pool assets via a new canTransferLPToken() helper. I traced all three call sites (accountHolds in TokenHelpers.cpp, the redeem-step check in DirectStep.cpp, and the underlying implementation in View.cpp) and the from/to/lpTokenIssuer argument wiring is consistent and correct in each: the DirectStep check only fires on the redeem hop where dst_ is guaranteed to be the LPToken's actual issuer (the AMM account), which correctly limits the check to real transfers and avoids blocking the issue-side hop or exempted issuer-initiated moves. The accountHolds change mirrors the existing isLPTokenFrozen zeroing pattern under the same zeroIfFrozen gate, so it's consistent with how frozen pool assets already zero spendable LPToken balance. Test coverage exercises both pool-asset positions (asset/asset2) and both the payment/DirectStep and offer-funding paths. I did not find any correctness or security issues I'm confident are bugs in the changed lines."
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-05T14:43:14Z",
-     "body": "The change adds canTransferLPToken() to gate LP-token movement on the underlying MPT's CanTransfer flag, wired into accountHolds() (spendable balance) and DirectStepI::check() (redeem hop), mirroring the existing frozen-pool-asset handling. The logic is internally consistent: from==to==account in the accountHolds call correctly reduces to \"is this holder the issuer or is CanTransfer set\" regardless of the eventual counterparty, and the DirectStep hook is scoped to the redeem step where dst_ is the AMM/issuer account, matching the new LPTokenTransfer_test coverage for both DirectStep payments and offer funding. No new code operates on unchanged/context lines, and I didn't find a case where the new checks diverge from the documented intent or the added tests."
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-05T15:23:35Z",
-     "body": "Solid, well-scoped change: adds canTransferLPToken() to gate AMM LPToken transfers on the MPT CanTransfer flag, wired into accountHolds (spendable balance / offer funding) and DirectStepI::check() (payment redeem step), mirroring the existing frozen-pool-asset handling. Test coverage for both the payment and offer-funding paths looks good. One point worth confirming around the DirectStep call site's implicit invariant."
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-06T19:49:56Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-06T22:40:44Z",
-     "body": "This MR adds canTransferLPToken() and wires it into TokenHelpers::getLineIfUsable (spendable-balance computation) and DirectStepI::check (payment-path redeem step) so that an AMM LPToken cannot be spent/routed between two non-issuer holders when a pooled MPT lacks lsfMPTCanTransfer, mirroring the existing frozen-pool-asset behavior. The implementation is careful: it no-ops for non-AMM issuers and non-MPT pool assets (implicitly gated by featureMPTokensV2), checks both pool assets, and the DirectStep check is correctly scoped to only the redeem-to-issuer hop (the issue-from-issuer hop is already permitted intrinsically by canTransfer's issuer bypass). Tests extend LPTokenTransfer_test with both DirectStep payment and Offer-funding scenarios across both asset orderings, matching the existing frozen-asset test parity. I did not find any lines added in this diff that introduce a clear correctness, security, or resource-management bug; the design choices (e.g. using from==to==account in getLineIfUsable, checking only the redeem hop in DirectStep) are consistent with the pre-existing isLPTokenFrozen pattern this change parallels."
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "COMMENTED",
-     "date": "2026-08-10T18:16:19Z",
-     "body": ""
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-10T21:15:06Z",
-     "body": ""
-    },
-    {
-     "author": "yinyiqian1",
-     "state": "APPROVED",
-     "date": "2026-08-11T17:10:37Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-11T22:42:27Z",
-     "body": "Clean, well-scoped change: adds canTransferLPToken() in libxrpl/ledger to gate AMM LPToken movement on the transferability of any MPT pool asset, wired into the two places that determine LPToken \"usability\" (accountHolds via TokenHelpers::getLineIfUsable, and payment-path DirectStep). The core logic is symmetric with the existing isLPTokenFrozen() pattern, self-guards for non-AMM issuers and non-MPT assets, and is covered by new tests for both the direct-payment and offer-funding paths. I did not find a definite bug in the new logic, but flagging one design point worth confirming with the author around recipient-side exemption."
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-08-14T15:22:24Z",
-     "body": ""
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-14T16:04:15Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-08-14T20:35:36Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "APPROVED",
-     "date": "2026-08-14T20:35:57Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-17T12:52:57Z",
-     "body": "## Pull request overview\n\nThis PR enforces MPToken transferability (lsfMPTCanTransfer) when AMM pool assets are MPTs, by blocking AMM LPToken movement between non-issuer holders unless the pool MPT permits transfers (or the LPToken sender is the MPT issuer). This aligns “non-transferable pool MPT” behavior with existing “frozen pool asset” behavior across path payments and order-book spendability.\n\n**Changes:**\n- Added `canTransferLPToken()` helper to validate LPToken movement based on AMM pool MPT transferability.\n- Enforced the check during payment path direct-step validation and during spendable-balance evaluation (offer funding).\n- Extended `LPTokenTransfer_test` to cover both direct-step transfers and offer creation with/without MPT CanTransfer.\n\n### Reviewed changes\n\nCopilot reviewed 5 out of 5 changed files in this pull request and generated 2 comments.\n\n<details>\n<summary>Show a summary per file</summary>\n\n| File | Description |\n| ---- | ----------- |\n| src/test/app/LPTokenTransfer_test.cpp | Adds coverage for LPToken transfer and offer behavior when an AMM pool asset is an MPT with/without CanTransfer. |\n| src/libxrpl/tx/paths/DirectStep.cpp | Applies `canTransferLPToken()` during DirectStep checks to block movement when pool MPT is non-transferable. |\n| src/libxrpl/ledger/View.cpp | Implements `canTransferLPToken()` by inspecting AMM pool assets and delegating MPT checks to `canTransfer()`. |\n| src/libxrpl/ledger/helpers/TokenHelpers.cpp | Uses `canTransferLPToken()` to treat affected LPTokens as unspendable for balance/offer-funding purposes. |\n| include/xrpl/ledger/View.h | Exposes `canTransferLPToken()` declaration (public header). |\n</details>\n\n\n\n\n\n\n\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-17T13:19:37Z",
-     "body": ""
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-17T13:48:56Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-17T13:50:28Z",
-     "body": "This MR adds canTransferLPToken() to gate AMM LPToken movement on the MPT CanTransfer flag of pool assets, mirroring the existing isLPTokenFrozen pattern. The implementation is consistent: the helper is a no-op for non-AMM issuers and non-MPT pool assets, the DirectStep check only needs to fire on the redeem hop (toward the AMM account) since any holder-to-holder transfer must pass through that hop, and the accountHolds/getLineIfUsable change correctly mirrors the freeze-based unspendable-balance behavior. Error mapping (tecNO_AUTH -> terNO_LINE) matches the existing freeze precedent, and the added tests cover both DirectStep payments and offer funding across both flag combinations and pool asset orderings. No changed lines show correctness, security, or resource issues; the change appears sound and well-tested."
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-08-17T17:06:50Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-08-17T17:10:45Z",
-     "body": ""
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-17T17:11:50Z",
-     "body": ""
-    },
-    {
-     "author": "gregtatcam",
-     "state": "COMMENTED",
-     "date": "2026-08-17T17:14:47Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-17T18:20:10Z",
-     "body": "This is a well-scoped addition of an MPT CanTransfer gate for AMM LPToken transfers, implemented via a single `canTransferLPToken` helper that is a no-op for non-AMM issuers/non-MPT pool assets and wired into the two relevant enforcement points (balance-spendability check in TokenHelpers, and the DirectStep redeem-against-issuer hop). The logic, parameter ordering, and early-return semantics all look consistent between the declaration, both call sites, and the accompanying tests, and the new tests cover both the payment and offer-funding paths for transferable/non-transferable pool MPTs. I did not find a clear correctness or security issue in the changed lines."
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-08-17T18:37:37Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-08-17T18:55:45Z",
-     "body": "This is a well-scoped, consistent change that extends the existing frozen-pool-asset LPToken restriction to also cover non-transferable MPT pool assets via a new canTransferLPToken() helper. The helper is a no-op for non-AMM issuers and non-MPT pool assets, so it's correctly implicitly gated by featureMPTokensV2 without needing an explicit feature check. The DirectStep.cpp integration mirrors the existing checkFreeze() call site and its 'pure issue/redeem' exemption, and the TokenHelpers.cpp change correctly zeroes spendable balance the same way isLPTokenFrozen does, giving parity with frozen-asset semantics for offers (verified against the new test's expected tecUNFUNDED_OFFER outcome) and payments (tecNO_AUTH). Test coverage is solid, exercising both AMM asset orderings, both flag combinations, and both the DirectStep and Offer code paths. I did not find any changed lines with a clear correctness, security, or resource-management defect worth flagging."
-    },
-    {
-     "author": "shawnxie999",
-     "state": "APPROVED",
-     "date": "2026-08-17T19:05:17Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-04T19:04:13Z",
-     "path": "src/libxrpl/ledger/helpers/TokenHelpers.cpp",
-     "body": "should we return empty amount directly here?",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3715408886"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-04T19:17:48Z",
-     "path": "src/libxrpl/ledger/helpers/TokenHelpers.cpp",
-     "body": "It mirrors non-LPToken asset. I.e, `sle` can be `nullptr` without this change and we don't return empty amount directly in this case either.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3715494078"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-04T19:20:04Z",
-     "path": "src/test/app/LPTokenTransfer_test.cpp",
-     "body": "nit: rename lambda to testLPTokenTransfer",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3715507341"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-04T19:23:00Z",
-     "path": "src/test/app/LPTokenTransfer_test.cpp",
-     "body": "should we test both Asset and Asset2?",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3715527101"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-04T19:23:43Z",
-     "path": "src/test/app/LPTokenTransfer_test.cpp",
-     "body": "Should we test both Asset and Asset2?",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3715532454"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-04T19:24:11Z",
-     "path": "src/test/app/LPTokenTransfer_test.cpp",
-     "body": "nit: rename scenario to testLPTokenTransfer",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3715535132"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-06T19:49:57Z",
-     "path": "src/libxrpl/ledger/helpers/TokenHelpers.cpp",
-     "body": "It is cleaner to call canTransferLPToken inside getLineIfUsable",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3731526573"
-    },
-    {
-     "author": "yinyiqian1",
-     "date": "2026-08-10T18:16:19Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "Although it is implicitly gated, it might be worth adding featureMPTokensV2 anyway just for efficiency. So that before featureMPTokensV2 is enabled, we do not need to call into canTransferLPToken.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3752182366"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-10T21:15:06Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "The explicit gate adds work forever after activation (rules().enabled(featureMPTokensV2) check); its only saving is the temporary pre-activation window, which ends and never returns. We'd be optimizing a window that closes permanently, at the cost of a permanent extra check.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3753436186"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-08-14T15:22:24Z",
-     "path": "src/libxrpl/ledger/helpers/TokenHelpers.cpp",
-     "body": "Why doesn't this need to be gated? Its caller is `accountHolds`, which is used accross the codebase and isn't exclusive to MPT DEX payments",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3785039162"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-14T16:04:15Z",
-     "path": "src/libxrpl/ledger/helpers/TokenHelpers.cpp",
-     "body": "Because it only applies to `LPToken`, when AMM pool has `MPToken` asset. See `canTransferLPToken()`, which returns `tesSUCCESS` for `Issue`. So this is gated implicitly by `MPTokenV2` since AMM with `MPToken` can only be created once `MPTokenV2` is enabled. One hypothetical consensus \"break\" is when `canTransferMPToken()` has a failure  to read AMM object. But a) it can't really happen; b) this failure is already checked under `fixFrozenLPTokenTransfer` above.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3785374464"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-08-14T20:35:36Z",
-     "path": "src/libxrpl/ledger/helpers/TokenHelpers.cpp",
-     "body": "Thanks for clarifying",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3787005010"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-08-17T12:52:56Z",
-     "path": "include/xrpl/ledger/View.h",
-     "body": "This change adds a new function declaration to include/xrpl/ledger/View.h, which is part of the installed/public header set. That makes this PR a public API addition (at least for libxrpl consumers), but the PR description's API Impact section has the Public API boxes unchecked. If this is intended to be internal-only, consider moving the declaration to an internal header; otherwise, please update the PR metadata to reflect the public API change.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3796501745"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-08-17T12:52:56Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "The canTransferLPToken() result is currently collapsed to terNO_LINE for any non-tesSUCCESS outcome. That hides internal/ledger-inconsistency errors (e.g. tecINTERNAL if the AMM SLE is missing) and changes behavior vs the existing frozen-LP-token path, which propagates tecINTERNAL. Consider only mapping the expected non-transferability result (tecNO_AUTH) to terNO_LINE and propagating other error codes unchanged.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3796501789"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-17T13:19:36Z",
-     "path": "include/xrpl/ledger/View.h",
-     "body": "Checked libxrpl box in PR description.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3796696126"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-17T13:48:55Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "Pushed suggested fix.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3796844605"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-08-17T17:06:50Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "Why are we strictly returning `terNO_LINE`? Shouldn't we return whatever error code is returned from the function? eg. it may return `tecINTERNAL`, and currently we are ignoring that.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3797424356"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-08-17T17:10:45Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "> Map only that case (tecNO_AUTH) to terNO_LINE, so a non-transferable LPToken behaves like a frozen one.\n\nIMO we don't necessarily need to follow the freeze behavior for CanTransfer, `tecNO_LINE` doesn't feel like an accurate code either",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3797443524"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-17T17:11:50Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "The older logic was returning terNO_LINE unconditionally. Now we are returning terNO_LINE if later is tecNO_AUTH, otherwise we are returning the actual error.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3797448837"
-    },
-    {
-     "author": "gregtatcam",
-     "date": "2026-08-17T17:14:46Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "> > Map only that case (tecNO_AUTH) to terNO_LINE, so a non-transferable LPToken behaves like a frozen one.\n> \n> IMO we don't necessarily need to follow the freeze behavior for CanTransfer, `tecNO_LINE` doesn't feel like an accurate code either\n\nWell, terNO_LINE also seems unrelated to freeze. Returning terNO_LINE for consistency.",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3797462775"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-08-17T18:37:37Z",
-     "path": "src/libxrpl/tx/paths/DirectStep.cpp",
-     "body": "```\n    \n        if (auto const lpTer = canTransferLPToken(ctx.view, src_, dst_, dst_); !isTesSuccess(lpTer))\n            return lpTer;\n```\n\ncan be moved inside the if",
-     "url": "https://github.com/XRPLF/rippled/pull/7418#discussion_r3797884254"
     }
    ]
   }

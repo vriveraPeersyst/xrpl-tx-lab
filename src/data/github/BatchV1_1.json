@@ -1,12 +1,12 @@
 {
  "name": "BatchV1_1",
- "fetchedAt": "2026-12-04T09:01:48.461Z",
+ "fetchedAt": "2026-12-05T09:01:51.122Z",
  "summary": {
   "status": "in development",
-  "prs": 7,
+  "prs": 8,
   "open": 6,
-  "merged": 1,
-  "issues": 2,
+  "merged": 2,
+  "issues": 1,
   "proposals": 3,
   "branches": [
    "a1q123456/support-lending-in-batch",
@@ -21,13 +21,12 @@
    "dangell7/batch-txq-weight",
    "dangell7/batch-v2-inner-record",
    "mvadari/batch-multisign-prefix",
-   "mvadari/batch-signer-check-cleanup",
    "ripple/custody-old-batch-cmpt"
   ],
-  "lastActivity": "2026-12-03T20:01:35Z",
-  "lastMerged": "2026-07-02T19:05:46Z",
+  "lastActivity": "2026-12-05T00:58:56Z",
+  "lastMerged": "2026-12-05T00:58:54Z",
   "release": "3.3.0",
-  "totalComments": 180
+  "totalComments": 261
  },
  "release": {
   "version": "3.3.0",
@@ -37,13 +36,637 @@
  },
  "prs": [
   {
+   "number": 8743,
+   "title": "refactor: Remove redundant BatchSigner checks from Batch preflight",
+   "url": "https://github.com/XRPLF/rippled/pull/8743",
+   "state": "closed",
+   "author": "mvadari",
+   "createdAt": "2026-11-20T17:16:00Z",
+   "updatedAt": "2026-12-05T00:58:56Z",
+   "closedAt": "2026-12-05T00:58:54Z",
+   "labels": [
+    "Ready to merge"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-11-20T17:18:52Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8743?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#issuecomment-7045918835"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nRemove the separate duplicate, unsorted, and outer-account checks from the BatchSigner loop in `Batch::preflightSigValidated`. The required-signer membership check after them already rejects all three cases.\n\n## Context of Change\n\nThe membership walk requires each signer to be the next entry in the sorted, de-duplicated list of required signers. That list never contains the outer account. An unsorted signer, a duplicate signer, or the outer account therefore fails the walk with the same `temBAD_SIGNER` result. The removed checks only added specific log messages.\n\nA zero signer is the one exception. A zero `Delegate` on an inner transaction makes zero a required signer, so an explicit check still rejects a zero BatchSigner with `temBAD_SIGNER`.\n\nNo result code changes, so no amendment is needed.\n\n## API Impact\n\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\n## Test Plan\n\nExisting `xrpl.app.Batch` tests for unsorted signers, duplicate signers, and the outer account as signer expect `temBAD_SIGNER`. A new case in `testBatchDelegateConsent` covers an inner transaction delegated to the zero account with a matching zero BatchSigner; it fails with `tefBAD_AUTH` without the zero-signer check. `xrpl.app.Batch` passes locally.",
+   "merged": true,
+   "mergedAt": "2026-12-05T00:58:54Z",
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:mvadari/batch-signer-check-cleanup",
+   "additions": 50,
+   "deletions": 20,
+   "changedFiles": 2,
+   "commits": 4,
+   "reviewComments": 3,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-20T17:17:06Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-20T17:42:30Z",
+     "body": "### 🟡 Changes recommended\n\nRemoving the zero-initialized sentinel allows a zero delegate with a matching BatchSigner to bypass the expected temBAD_SIGNER rejection, requiring an explicit zero-signer check and a regression test.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nSimplifies Batch signer validation in `libxrpl` by relying on the existing required-signer membership check instead of separate validation checks.\n\n**Changes:**\n- Removes explicit duplicate, ordering, and outer-account checks and their debug messages.\n- Updates the comment to explain how exact membership matching handles these cases.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies the signer loop in `Batch::preflightSigValidated` and documents the remaining validation. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-11-25T20:00:59Z",
+     "body": ""
+    },
+    {
+     "author": "dangell7",
+     "state": "APPROVED",
+     "date": "2026-11-25T20:23:05Z",
+     "body": "Looks good, approving on the condition that the zero signer check from the thread goes in."
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-25T20:53:42Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-25T20:55:48Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-25T21:00:05Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues were identified in the Batch signer validation simplification.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-25T21:03:19Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-25T21:19:18Z",
+     "body": "### 🟢 Approval recommended\n\nThe Batch signer validation simplification has no active review issues.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "shawnxie999",
+     "state": "APPROVED",
+     "date": "2026-12-01T20:19:04Z",
+     "body": "lgtm"
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "Copilot",
+     "date": "2026-11-20T17:42:29Z",
+     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
+     "body": "Removing the zero-initialized sentinel also removes the `temBAD_SIGNER` rejection for account ID zero. An inner transaction with an explicit zero `sfDelegate` puts zero in `requiredSigners`, allowing a matching BatchSigner through this preflight; cryptographic verification does not reject the account/key mismatch. Keep an explicit zero-signer rejection and add a regression test for a zero delegate with a matching signer to preserve result-code compatibility.",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-25T20:00:59Z",
+     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
+     "body": "Confirmed, this changes a result code. A zero `Delegate` on an inner txn makes zero a required signer, since `preflight1` only rejects `Delegate == Account`, so a matching zero BatchSigner now passes preflight and fails `checkSign` in preclaim with `tefBAD_AUTH` instead of `temBAD_SIGNER`. Nothing reaches the ledger either way, but the description says no result code changes. I'd keep an explicit `signerAccount == beast::kZero` check that returns `temBAD_SIGNER` and add a test with an inner delegated to the zero account.",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700185504"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-25T20:53:42Z",
+     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
+     "body": "Fixed in 64989ae71e.",
+     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700747018"
+    }
+   ]
+  },
+  {
+   "number": 8558,
+   "title": "fix: Apply DeliverMax to inner Batch Payments, simulate and submit",
+   "url": "https://github.com/XRPLF/rippled/pull/8558",
+   "state": "open",
+   "author": "dangell7",
+   "createdAt": "2026-10-10T12:53:06Z",
+   "updatedAt": "2026-12-04T18:03:27Z",
+   "closedAt": null,
+   "labels": [
+    "PR: has conflicts"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-10-10T13:00:46Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8558?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `98.00000%` with `2 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8558?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/app/misc/detail/DeliverMax.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8558?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL2FwcC9taXNjL2RldGFpbC9EZWxpdmVyTWF4LmNwcA==) | 96.0% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8558?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#issuecomment-6097763794"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-19T16:57:50Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#issuecomment-6272583692"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-25T04:16:53Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#issuecomment-6393346170"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T00:38:24Z",
+     "body": "### Coverage of the changed lines\n\nHead `2fdb8d2`, suites run: Batch, JSONRPC, Simulate, Submit, STParsedJSON. Lines only another suite covers are cleared against CI's Codecov upload when it exists.\n\n| | |\n|---|---|\n| Changed files | 9 |\n| Changed executable lines | 97 |\n| Missed lines | 2 |\n| Branch outcomes judged | 969 |\n| Untaken branch outcomes | 198 on 109 lines |\n| Condition outcomes judged | 404 |\n| Condition outcomes not shown independent | 86 on 53 lines |\n| Touched functions no measured test entered | 0 |\n| Of those, entered only by CI's full run (outcomes not measured) | 0 |\n| Changed sources absent from the report | 0 |\n| Excluded | 0 lines, 0 branch lines, 0 condition lines |\n| Cleared by Codecov | 0 |\n| Codecov | consulted |\n\n<details><summary>Open items (164)</summary>\n\n- [`src/libxrpl/protocol/STParsedJSON.cpp:285`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L285) 2 of 8 branch outcomes untaken, unchanged line in a changed function (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 2)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:285`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L285) 2 of 8 condition outcomes not shown independent (condition 1 never decided it true; condition 0 never decided it false), unchanged line in a changed function [`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 2]\n- [`src/libxrpl/protocol/STParsedJSON.cpp:287`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L287) 1 of 2 branch outcomes untaken (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 1)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:287`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L287) 1 of 2 condition outcomes not shown independent (condition 0 never decided it true) [`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 1]\n- [`src/libxrpl/protocol/STParsedJSON.cpp:289`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L289) 1 of 1 branch outcomes untaken, unchanged line in a changed function (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 1)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:291`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L291) 1 of 1 branch outcomes untaken, unchanged line in a changed function (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 1)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:292`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L292) 2 of 2 branch outcomes untaken, unchanged line in a changed function (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 2)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:294`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L294) 2 of 2 branch outcomes untaken, unchanged line in a changed function (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 2)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:294`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L294) 2 of 2 condition outcomes not shown independent (condition 0 never decided it true; condition 0 never decided it false), unchanged line in a changed function [`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 2]\n- [`src/libxrpl/protocol/STParsedJSON.cpp:304`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L304) 1 of 2 branch outcomes untaken, unchanged line in a changed function (`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 1)\n- [`src/libxrpl/protocol/STParsedJSON.cpp:304`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src/libxrpl/protocol/STParsedJSON.cpp#L304) 1 of 2 condition outcomes not shown independent (condition 0 never decided it false), unchanged line in a changed function [`std::optional<xrpl::detail::STVar> xrpl::st_parsed_json_detail::parseUInt16<xrpl::STInteger<unsigned short>, unsigned short>(xrpl::SField const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, xrpl::SField const*, json::Value const&, json::Value&)`: 1]\n- [`src/libxrpl/protocol/STParsedJSON.cpp:309`](https://github.com/XRPLF/rippled/blob/2fdb8d2225c69fcd82e0f0caa25f046a12967ec8/src",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#issuecomment-6840217023"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-04T18:03:27Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#issuecomment-7419850713"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-04T18:03:27Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#issuecomment-7419850811"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nA Payment inside the `RawTransactions` of a Batch now follows the `DeliverMax` rule on output and input, like a top-level Payment. `simulate` and `submit` with `tx_blob` follow it too.\n\n- `insertDeliverMax` applies the rule to each inner Payment of a Batch, so every method that already calls it renders inner Payments with `DeliverMax`. `simulate` and `submit` with `tx_blob` now call it on the `tx_json` they return.\n- `replaceDeliverMaxWithAmount` maps `DeliverMax` to `Amount` in a Payment and in each inner Payment of a Batch. It returns `std::expected<void, json::Value>`, holding the `invalidParams` error when `Amount` and `DeliverMax` differ, stops at the first inner Payment with that error, and runs before `checkFee` (and before `autofillTx` in `simulate`).\n- `isPayment` is the one reader of \"is this a Payment\" on the request path. It accepts `TransactionType` as the name, an integer or a string of digits, the three forms `STParsedJSON` reads, and `checkPayment` calls it in place of a string comparison, so a Payment with a numeric `TransactionType` gets the `Amount`, `Destination` and `build_path` checks too.\n- `txTypeFromJson` in `TxFormats.h` is the one reader of `TransactionType` from JSON, used by `STParsedJSON` and by `isTxnType`, which serves `isPayment` and the `ttBATCH` check. It returns `std::expected<TxType, TxTypeJsonError>`, so an unknown type name no longer throws inside the parser; the parser's results and error messages are unchanged.\n\nFixes #8557\n\n## Context of Change\n\n`insertDeliverMax` only acted on a top-level `ttPAYMENT`, and `checkPayment` only aliased a top-level Payment whose `TransactionType` was the string `Payment`. `DeliverMax` is not an `SField`, so `STParsedJSON` rejected it in an inner Payment as an unknown field. While tracing the callers I found that `simulate` had no `DeliverMax` handling at all, and `doSubmit` rendered `tx_json` without calling `insertDeliverMax`.\n\nThe alias is resolved before `checkFee` because `getTxFee` parses `tx_json` to compute the fee. A Batch fee depends on its inner transactions, so an unresolved inner `DeliverMax` fails that parse and the autofilled fee falls back to the reference fee. `autofillTx` in `simulate` has the same dependency for a multi-signed Payment. Resolving the alias there also reports differing `Amount` and `DeliverMax` before `srcActNotFound`, the fee errors and, in `sign` and `submit`, a missing `Sequence`.\n\nThe RPC tests are beast suites because they call the methods through `jtx::Env`. The two gtests under `src/tests/libxrpl/protocol` pin how `TransactionType` is read: `STParsedJSONTest` runs the same table through the parser as `TxTypeFromJsonTest` runs through `txTypeFromJson`.\n\n## API Impact\n\n- [x] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\n`API-VERSION-2.md`, \"Modifications to `Payment` transaction JSON schema\", says that on JSON RPC output `DeliverMax` is present in API versions 1 and 2 and `Amount` only in version 1. Inner Payments of a Batch and the `tx_json` returned by `simulate` and by `submit` with `tx_blob` now follow that: only `DeliverMax` in version 2, `DeliverMax` next to `Amount` in version 1. On input, `DeliverMax` is now accepted where it was rejected. Entries are in `API-CHANGELOG.md`.\n\n`libxrpl` gains `txTypeFromJson` and `TxTypeJsonError` in `TxFormats.h`, and `KnownFormats::findByName` is public.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:dangell7/batch-delivermax",
+   "additions": 885,
+   "deletions": 49,
+   "changedFiles": 16,
+   "commits": 38,
+   "reviewComments": 21,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-10T12:55:46Z",
+     "body": "This change extends DeliverMax handling to inner Batch Payments and to simulate/submit responses, consolidating the alias logic into insertDeliverMax/removeDeliverMax. The refactor is coherent: removeDeliverMax is correctly short-circuited on a differing Amount/DeliverMax error, is applied before fee autofill (matching the stated rationale), and insertDeliverMax's Batch branch mutates inner RawTransaction objects by reference as needed. Call sites in TransactionSign.cpp, Simulate.cpp, and Submit.cpp appear consistently wired to match the CHANGELOG claims, and the accompanying tests exercise sign/submit/simulate/tx/transaction_entry/ledger/account_tx across API versions. I did not find a confident correctness or security bug introduced by the added lines."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-10T13:11:34Z",
+     "body": "The change plumbs DeliverMax handling into inner Batch Payments and into simulate/submit output rendering, and adds solid coverage for those specific paths (Batch via sign+submit, simulate, submit with tx_blob). The one thing I can't verify from the diff alone is call order in TransactionSign.cpp: checkPayment() had its DeliverMax-alias logic deleted and now only checks `txJson.isMember(jss::Amount)`, while the new `removeDeliverMax()` call is inserted elsewhere in transactionPreProcessImpl/transactionSubmitMultiSigned. If checkPayment still runs before that insertion point, a bare top-level Payment signed via `sign`/`submit_multisigned` with only `DeliverMax` (no `Amount`) would now be rejected with a missing-field error — a regression on exactly the feature this PR adds. None of the new tests catch this because they all route around checkPayment's Amount check (Batch's top-level type isn't Payment so checkPayment short-circuits; simulate and tx_blob submit never call checkPayment at all)."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-10T13:18:54Z",
+     "body": "### 🟡 Changes recommended\n\nNested Payments using wrappers accepted before `fixBatchV1_2` are not normalized.\n\n<details open>\n<summary><strong>1 open finding</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Traverse all RawTransactions object wrappers](https://github.com/XRPLF/rippled/pull/8558#discussion_r4237747708) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nExtends `DeliverMax` alias handling to Batch inner Payments and RPC simulation/submission paths.\n\n**Changes:**\n- Normalizes `DeliverMax` for nested Batch Payments.\n- Applies output conversion to `simulate` and blob-based `submit`.\n- Adds RPC and Batch regression coverage plus changelog entries.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​xrpld/​rpc/​handlers/​transaction/​Submit.cpp` | Converts returned Payment amounts to `DeliverMax`. |\n| `src/​xrpld/​rpc/​handlers/​transaction/​Simulate.cpp` | Normalizes input aliases and simulation output. |\n| `src/​xrpld/​rpc/​detail/​TransactionSign.cpp` | Centralizes input alias removal before fee processing. |\n| `src/​xrpld/​app/​misc/​detail/​DeliverMax.cpp` | Implements nested Batch alias traversal. |\n| `src/​xrpld/​app/​misc/​DeliverMax.h` | Documents and exposes input normalization. |\n| `src/​test/​rpc/​Submit_test.cpp` | Tests blob submission output. |\n| `src/​test/​rpc/​Simulate_test.cpp` | Tests simulation input, output, and fee handling. |\n| `src/​test/​app/​Batch_test.cpp` | Tests Batch signing and RPC representations. |\n| `API-CHANGELOG.md` | Documents API behavior changes. |\n</details>\n\n🧠 **Review effort:** Balanced\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-10-12T13:35:50Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-10-12T13:53:29Z",
+     "body": ""
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-10-25T04:16:34Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-25T04:21:28Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-10-25T04:52:56Z",
+     "body": ""
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-10-25T04:52:59Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-25T05:00:02Z",
+     "body": "### 🟡 Changes recommended\n\nSupported numeric transaction-type representations bypass alias normalization, leaving valid Batch requests using `DeliverMax` rejected.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Accept numeric transaction types when validating DeliverMax](https://github.com/XRPLF/rippled/pull/8558#discussion_r4369711617) · New\n</details>\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Traverse all RawTransactions object wrappers](https://github.com/XRPLF/rippled/pull/8558#discussion_r4237747708)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-25T05:01:01Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-10-25T05:34:32Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-25T05:38:02Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-25T05:38:48Z",
+     "body": "### 🔵 Needs a closer look\n\nRemoving `Amount` from existing API version 2 response paths warrants human compatibility sign-off.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Accept numeric transaction types when validating DeliverMax](https://github.com/XRPLF/rippled/pull/8558#discussion_r4369711617)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-26T12:56:59Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-27T14:28:20Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T17:51:29Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T20:25:00Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T21:04:02Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T21:42:03Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T22:11:24Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T22:54:29Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T23:56:20Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-04T00:38:33Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-04T01:43:57Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-04T15:21:53Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-04T16:28:12Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-04T16:57:20Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-05T14:41:08Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-05T15:25:55Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-05T21:08:13Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-06T17:56:39Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-09T11:24:03Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-09T14:53:22Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-09T16:47:03Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-10T16:01:43Z",
+     "body": "### 🔵 Needs a closer look\n\nRemoving Amount from existing API v2 Batch, simulate, and submit responses requires maintainer confirmation that this qualifies as a bugfix under the API-stability policy rather than requiring a new API version.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-10T16:20:12Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-10T16:40:47Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues are recorded for the DeliverMax handling changes.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-10T17:28:15Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "CHANGES_REQUESTED",
+     "date": "2026-11-10T19:47:52Z",
+     "body": "Found 1 blocking issue — see inline."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-10T20:00:41Z",
+     "body": "### 🟡 Changes recommended\n\nFour public API changes are documented under 3.5.0 bugfixes instead of the required Unreleased section.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Document API changes under Unreleased](https://github.com/XRPLF/rippled/pull/8558#discussion_r4529845687) · New\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-11T03:22:07Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-11-12T04:47:18Z",
+     "body": ""
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-11-12T04:47:20Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-12T04:51:57Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-11-12T04:58:54Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues block approval of the DeliverMax consistency changes.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Document API changes under Unreleased](https://github.com/XRPLF/rippled/pull/8558#discussion_r4529845687)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-12T05:27:29Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-12T19:11:10Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-11-13T02:32:42Z",
+     "body": "fullcov check of this pull request at `2fdb8d2`, every measure it can run on the change. Each thread names a test missing on a line the change added.\n\n## Patch\n\n| Changed files | Changed lines | Missed lines | Uncovered branch outcomes | Functions no test ran | Files absent from the report |\n|---:|---:|---:|---:|---:|---:|\n| 9 | 102 | 5 | 129 | 0 | 0 |\n\n## Owners\n\n| Owner | Added lines | Missed lines | Branch rows | Unrun functions | Diff |\n|---|---:|---:|---:|---:|---|\n| `XRPLF/rippled#8558` | 263 | 5 | 74 | 0 | `owners/XRPLF-rippled-8558-5912965c.diff` |\n| `before 8ab065668a: 397268394b` | 1 | 0 | 0 | 0 | `owners/before-8ab065668a-397268394b-38ba5bd9.diff` |\n\n## mutation\n\n0 of 7 mutants survived on suites xrpl.app.Batch, xrpl.rpc.JSONRPC, xrpl.rpc.Simulate, xrpl.rpc.Submit, gtest:xrpl_tests.\n\n## files\n\n7 touched files: 125 of 1526 lines missed, 332 of 2479 branch outcomes untaken; 11 of the open lines are the change's own.\n\n## threats\n\n0 entry-point triggers on the added lines; components in play: stypes, rpc; threats in play: T8, T9, T20, T26, T27.\n\n## fields\n\n3 amount fields the change reaches; no sweep of this target ran them.\n\n## matrix\n\n132 legal value-limit cells of 168 feasible; no sweep of this target ran them.\n\n## accumulators\n\n0 accumulators the change reaches, none bounded by a headroom run of this target.\n\n## compound\n\n0 compound-state cells over the accumulators the change reaches; no run of this target drove them.\n\n## variants\n\n0 variant sites of fixed defects' shapes in the files the change reaches.\n\n## oracles\n\n3 oracles do not resolve at the head. catalogue 40: jtx resolved 32, unresolved 3, unverified 0, predicate missing 0, driver missing 0, deferred 0; independence shared 11, unknown 0, unclassified 0; roots 2"
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "Copilot",
+     "date": "2026-10-10T13:18:54Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "This only visits the canonical `RawTransaction` wrapper, but batches accepted before `fixBatchV1_2` can use other object wrappers (see `src/test/app/Batch_test.cpp:5951-6012`), and such transactions may also exist in historical ledgers. Their inner Payments will therefore still be rendered with `Amount`, and `DeliverMax` input remains unrecognized when those rules are active, contradicting the “each inner Payment” behavior. Traverse every object-valued wrapper in each `RawTransactions` entry rather than hard-coding `RawTransaction`.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4237747708"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-10-12T13:35:50Z",
+     "path": "src/test/rpc/Submit_test.cpp",
+     "body": "Isn't this covered by the test in Batch_test.cpp? DO we need both?",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4248623144"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-10-12T13:53:29Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "This name implies that it's being removed entirely, not replaced. Can you make it more descriptive?",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4248797220"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-10-25T04:16:34Z",
+     "path": "src/test/rpc/Submit_test.cpp",
+     "body": "I'm keeping both. Batch_test.cpp:6442 is the only submit call in testDeliverMax and it sends a Batch at api_version 2, so it never reaches the top-level Payment branch of insertDeliverMax (DeliverMax.cpp:79) or api_version 1. With that branch disabled locally, xrpl.rpc.Submit fails at Submit_test.cpp:112 and 113 (5 failures) while xrpl.app.Batch still reports 0 failures.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4369622710"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-10-25T04:52:56Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "Done, forEachInnerTxn in DeliverMax.cpp now visits every object-valued member of each RawTransactions entry, so an inner Payment wrapped in Memo, CreatedNode or any other field gets DeliverMax on output and input in 239126a36452db158938792c6b3b28e49151164d. testDeliverMax in Batch_test.cpp now runs for RawTransaction, Memo and CreatedNode (the last two without fixBatchV1_2, as in testWrappedInnerSubmission), and with the RawTransaction-only lookup put back both non-canonical cases fail on the sign request.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4369697078"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-10-25T04:52:58Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "Done, renamed to replaceDeliverMaxWithAmount in b5c2ad8a741cb77f2ee8d71c1db1bb8bf1b6a650, and its per-Payment helper to replaceDeliverMaxInPayment.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4369697193"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-10-25T05:00:02Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "This predicate skips numeric transaction types that `STParsedJSON` accepts, so a Batch with `TransactionType: 71` or an inner Payment with `TransactionType: 0` still rejects `DeliverMax` as an unknown field; numeric-string IDs have the same problem. Recognize the parser-supported type representations before converting the alias, while leaving malformed values for the parser to reject. Add Batch regression cases for numeric outer and inner types.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4369711617"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-10-25T05:34:32Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "Done, isTxnType in DeliverMax.cpp now reads TransactionType in the three forms parseUInt16 accepts (the name, an integer, a string of digits) in 173cefbfd99efbd1ee238c13f230e3c4635ec0f5, so a numeric Batch or inner Payment gets the alias and any other value is left for STParsedJSON to reject. testDeliverMax in Batch_test.cpp signs numeric and numeric-string outer and inner types, and those four forms failed on 239126a36452db158938792c6b3b28e49151164d before the change. A numeric inner type that is not a Payment still gets the parser's unknown DeliverMax error.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4369793923"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-11-10T19:47:51Z",
+     "path": "src/libxrpl/protocol/STParsedJSON.cpp",
+     "body": "Missing `sfGeneric` → `sfTransaction` rename for string TransactionType names. Re-add the reassignment:\n\n```suggestion:-0+1\n            if (*name == sfGeneric)\n                name = &sfTransaction;\n            return detail::makeStvar<STResult>(\n                field, safeCast<typename STResult::value_type>(*txType));\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4529713169"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-11-10T20:00:40Z",
+     "path": "API-CHANGELOG.md",
+     "body": "These API changes are recorded under `Bugfixes in 3.5.0`, but `src/xrpld/rpc/AGENTS.md:5` requires publicly visible behavior changes to be documented under `## Unreleased`, creating that section above the latest server-version heading when absent. Please move these four entries into that section rather than attributing them to 3.5.0.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4529845687"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-12T04:47:18Z",
+     "path": "src/libxrpl/protocol/STParsedJSON.cpp",
+     "body": "I'm not re-adding it, because assigning `name` there cannot change which template applies. `name` is a by-value copy of the pointer (STParsedJSON.cpp:254, :378), parseObject passes `&inName` at :1082 and reads its own `inName` for `applyTemplateFromSField` at :1095, and InnerObjectFormats.cpp has no template for `sfGeneric` or `sfTransaction` anyway. I applied your two lines in a throwaway build and parsed a TransactionType of `\"Payment\"`, `\"0\"` and `0`, plus a Batch holding an inner Payment: the parsed JSON was byte-identical to the build without them.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4546430613"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-12T04:47:20Z",
+     "path": "API-CHANGELOG.md",
+     "body": "Done, the four #8558 entries now sit under a new `## Unreleased` section with a `### Bugfixes` heading above the 3.6.0 heading, as `src/xrpld/rpc/AGENTS.md:5` asks, in 603d9909bfcf1f9e3f4f9acd0fa00ba684436ba7.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4546430773"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:42Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "On line 19, 1 of 3 branch outcomes are never taken by a test. A test that takes each one closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4558999978"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:42Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "On line 32, 3 of 6 branch outcomes are never taken by a test. On line 37, 1 of 3 branch outcomes are never taken by a test. A test that takes each one closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4558999988"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "On line 42, 3 of 8 branch outcomes are never taken by a test. A test that takes each one closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4558999991"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "On line 51, 1 of 2 branch outcomes are never taken by a test. A test that takes each one closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4558999998"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "On line 118, 1 of 2 branch outcomes are never taken by a test. A test that takes each one closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4559000004"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "No test runs line 20. A test that reaches it closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4559000008"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "No test runs lines 33, 38. A test that reaches them closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4559000013"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "No test runs line 43. A test that reaches it closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4559000015"
+    },
+    {
+     "author": "dangell7",
+     "date": "2026-11-13T02:32:43Z",
+     "path": "src/xrpld/app/misc/detail/DeliverMax.cpp",
+     "body": "No test runs line 52. A test that reaches it closes this.",
+     "url": "https://github.com/XRPLF/rippled/pull/8558#discussion_r4559000019"
+    }
+   ]
+  },
+  {
    "number": 8827,
    "title": "fix: Restore the batch write limit in BatchWriter::store",
    "url": "https://github.com/XRPLF/rippled/pull/8827",
    "state": "open",
    "author": "nbougalis",
    "createdAt": "2026-12-03T17:21:33Z",
-   "updatedAt": "2026-12-03T20:01:35Z",
+   "updatedAt": "2026-12-04T13:52:13Z",
    "closedAt": null,
    "labels": [
     "Trivial"
@@ -73,6 +696,12 @@
      "state": "COMMENTED",
      "date": "2026-12-03T17:40:24Z",
      "body": "### 🟢 Approval recommended\n\nNo active review issues remain for the change restoring the intended NodeStore batch-write backpressure threshold.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nRestores the intended NodeStore batch-write backpressure threshold after the regression introduced in #7086.\n\n**Changes:**\n- Uses `kBatchWriteLimitSize` instead of the preallocation size, restoring the queue limit from 256 to 65,536 objects.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​nodestore/​BatchWriter.cpp` | Corrects the blocking threshold in `BatchWriter::store`. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-12-04T13:52:13Z",
+     "body": ""
     }
    ],
    "reviewCommentsList": []
@@ -84,7 +713,7 @@
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-10-06T00:38:42Z",
-   "updatedAt": "2026-12-03T19:19:19Z",
+   "updatedAt": "2026-12-04T13:33:56Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -514,6 +1143,12 @@
      "state": "APPROVED",
      "date": "2026-12-03T18:18:26Z",
      "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-04T12:50:45Z",
+     "body": "No issues found."
     }
    ],
    "reviewCommentsList": [
@@ -701,7 +1336,7 @@
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-12-03T11:19:43Z",
-   "updatedAt": "2026-12-03T18:16:14Z",
+   "updatedAt": "2026-12-04T12:47:35Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -747,6 +1382,12 @@
      "state": "APPROVED",
      "date": "2026-12-03T18:16:14Z",
      "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-04T12:47:35Z",
+     "body": "No issues found."
     }
    ],
    "reviewCommentsList": []
@@ -758,7 +1399,7 @@
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-10-06T00:38:22Z",
-   "updatedAt": "2026-12-03T18:13:03Z",
+   "updatedAt": "2026-12-04T12:47:34Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -1074,6 +1715,12 @@
      "state": "APPROVED",
      "date": "2026-12-03T18:13:03Z",
      "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-04T12:47:34Z",
+     "body": "No issues found."
     }
    ],
    "reviewCommentsList": [
@@ -1114,7 +1761,7 @@
    "state": "open",
    "author": "bthomee",
    "createdAt": "2026-12-03T11:20:12Z",
-   "updatedAt": "2026-12-03T18:09:22Z",
+   "updatedAt": "2026-12-04T12:46:38Z",
    "closedAt": null,
    "labels": [],
    "comments": [
@@ -1160,126 +1807,15 @@
      "state": "APPROVED",
      "date": "2026-12-03T18:09:22Z",
      "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-04T12:46:38Z",
+     "body": "No issues found."
     }
    ],
    "reviewCommentsList": []
-  },
-  {
-   "number": 8743,
-   "title": "refactor: Remove redundant BatchSigner checks from Batch preflight",
-   "url": "https://github.com/XRPLF/rippled/pull/8743",
-   "state": "open",
-   "author": "mvadari",
-   "createdAt": "2026-11-20T17:16:00Z",
-   "updatedAt": "2026-12-01T20:34:15Z",
-   "closedAt": null,
-   "labels": [
-    "Ready to merge"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-11-20T17:18:52Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8743?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#issuecomment-7045918835"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nRemove the separate duplicate, unsorted, and outer-account checks from the BatchSigner loop in `Batch::preflightSigValidated`. The required-signer membership check after them already rejects all three cases.\n\n## Context of Change\n\nThe membership walk requires each signer to be the next entry in the sorted, de-duplicated list of required signers. That list never contains the outer account. An unsorted signer, a duplicate signer, or the outer account therefore fails the walk with the same `temBAD_SIGNER` result. The removed checks only added specific log messages.\n\nA zero signer is the one exception. A zero `Delegate` on an inner transaction makes zero a required signer, so an explicit check still rejects a zero BatchSigner with `temBAD_SIGNER`.\n\nNo result code changes, so no amendment is needed.\n\n## API Impact\n\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\n## Test Plan\n\nExisting `xrpl.app.Batch` tests for unsorted signers, duplicate signers, and the outer account as signer expect `temBAD_SIGNER`. A new case in `testBatchDelegateConsent` covers an inner transaction delegated to the zero account with a matching zero BatchSigner; it fails with `tefBAD_AUTH` without the zero-signer check. `xrpl.app.Batch` passes locally.",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "XRPLF:mvadari/batch-signer-check-cleanup",
-   "additions": 50,
-   "deletions": 20,
-   "changedFiles": 2,
-   "commits": 4,
-   "reviewComments": 3,
-   "reviews": [
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-20T17:17:06Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-11-20T17:42:30Z",
-     "body": "### 🟡 Changes recommended\n\nRemoving the zero-initialized sentinel allows a zero delegate with a matching BatchSigner to bypass the expected temBAD_SIGNER rejection, requiring an explicit zero-signer check and a regression test.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nSimplifies Batch signer validation in `libxrpl` by relying on the existing required-signer membership check instead of separate validation checks.\n\n**Changes:**\n- Removes explicit duplicate, ordering, and outer-account checks and their debug messages.\n- Updates the comment to explain how exact membership matching handles these cases.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies the signer loop in `Batch::preflightSigValidated` and documents the remaining validation. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "dangell7",
-     "state": "COMMENTED",
-     "date": "2026-11-25T20:00:59Z",
-     "body": ""
-    },
-    {
-     "author": "dangell7",
-     "state": "APPROVED",
-     "date": "2026-11-25T20:23:05Z",
-     "body": "Looks good, approving on the condition that the zero signer check from the thread goes in."
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-25T20:53:42Z",
-     "body": ""
-    },
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-25T20:55:48Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-11-25T21:00:05Z",
-     "body": "### 🟢 Approval recommended\n\nNo active review issues were identified in the Batch signer validation simplification.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject zero-valued delegate signers in batch preflight](https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144)\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-25T21:03:19Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-11-25T21:19:18Z",
-     "body": "### 🟢 Approval recommended\n\nThe Batch signer validation simplification has no active review issues.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "shawnxie999",
-     "state": "APPROVED",
-     "date": "2026-12-01T20:19:04Z",
-     "body": "lgtm"
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "Copilot",
-     "date": "2026-11-20T17:42:29Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Removing the zero-initialized sentinel also removes the `temBAD_SIGNER` rejection for account ID zero. An inner transaction with an explicit zero `sfDelegate` puts zero in `requiredSigners`, allowing a matching BatchSigner through this preflight; cryptographic verification does not reject the account/key mismatch. Keep an explicit zero-signer rejection and add a regression test for a zero delegate with a matching signer to preserve result-code compatibility.",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4645743144"
-    },
-    {
-     "author": "dangell7",
-     "date": "2026-11-25T20:00:59Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Confirmed, this changes a result code. A zero `Delegate` on an inner txn makes zero a required signer, since `preflight1` only rejects `Delegate == Account`, so a matching zero BatchSigner now passes preflight and fails `checkSign` in preclaim with `tefBAD_AUTH` instead of `temBAD_SIGNER`. Nothing reaches the ledger either way, but the description says no result code changes. I'd keep an explicit `signerAccount == beast::kZero` check that returns `temBAD_SIGNER` and add a test with an inner delegated to the zero account.",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700185504"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-25T20:53:42Z",
-     "path": "src/libxrpl/tx/transactors/system/Batch.cpp",
-     "body": "Fixed in 64989ae71e.",
-     "url": "https://github.com/XRPLF/rippled/pull/8743#discussion_r4700747018"
-    }
-   ]
   },
   {
    "number": 7698,
@@ -1363,22 +1899,6 @@
    ],
    "comments": 0,
    "body": "1. 1. 1. 1. 1. BUG-GG002: Batch RPC requests silently ignore root-level api\\_version\n\n\\***Severity**\\*: MEDIUM \\\n\\***Attack vector**\\*: AV-001\n\nWhen processing HTTP JSON-RPC batch requests, the server correctly iterates over the array of commands. If an individual command does not specify an \\`api\\_version\\`, the code contains fallback logic explicitly intended to check if the \\`api\\_version\\` was specified at the root of the batch request (as noted by the comment \"for batch request, api\\_version may be at a different level\"). However, due to a bug, the fallback logic incorrectly passes \\`jsonRPC\\` (the individual command object) to \\`getAPIVersionNumber\\` instead of \\`jsonOrig\\` (the root batch request object). As a result, a root-level \\`api\\_version\\` is completely ignored, and the commands silently default to API version 1, bypassing any version-dependent validation or behavior gating.\n\n\\***Root cause**\\*: In \\`ServerHandler::processRequest\\`, the variable \\`jsonRPC\\` is passed to \\`getAPIVersionNumber\\` instead of \\`jsonOrig\\` during the fallback check for batch requests.\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:664-668\\`\\\n\\`\\`\\`cpp\\\nif (apiVersion == RPC::apiVersionIfUnspecified && batch)\\\n\\{\\\n// for batch request, api\\_version may be at a different level\\\napiVersion = RPC::getAPIVersionNumber(jsonRPC, app\\_.config.BETA\\_RPC\\_API);\\\n\\}\\\n\\`\\`\\`\n\n\\***Exploit scenario**\\*: 1. A client sends an HTTP JSON-RPC batch request specifying \\`\"api\\_version\": 2\\` at the root level, expecting V2 semantics for all commands in the batch.\\\n2. The server processes the commands, fails to find \\`api\\_version\\` in the individual command parameters, and falls back to checking the root.\\\n3. Because of the bug, the server re-checks the individual command, fails again, and assigns API version 1.\\\n4. The commands execute with legacy V1 behavior, potentially causing unexpected correctness issues or bypassing stricter V2 parameter validation.\n\n\\***Financial impact**\\*: null\n\n\\***Invariant gap**\\*: Version-dependent behavior should be consistently applied based on the API version requested by the client, but batch transport layer parsing fails to correctly extract it.\n\n\\***Suggested fix**\\*: Change \\`RPC::getAPIVersionNumber(jsonRPC, ...)\\` to \\`RPC::getAPIVersionNumber(jsonOrig, ...)\\` in the batch fallback block.\n\n\\<details\\>\\\n\\<summary\\>Triage Details\\</summary\\>\n\n\\***Status**\\*: ✅ Verified\n\nConfirmed at ServerHandler.cpp lines 664-668. The comment says 'for batch request, api\\_version may be at a different level' — clearly intending to check the root-level jsonOrig. But the code passes jsonRPC (the individual batch item) to getAPIVersionNumber. Since we already checked jsonRPC\\[jss::params\\]\\[0\\] at lines 657-661 and it returned apiVersionIfUnspecified, checking jsonRPC itself only finds api\\_version if it's at the batch item's top level — NOT at the root batch level (jsonOrig). The function getAPIVersionNumber returns apiVersionIfUnspecified when the field is absent, so this second check just returns apiVersionIfUnspecified again for the common case. Root-level api\\_version specification in batch requests is silently ignored, and all batch items default to API v1.\n\n\\***Final severity**\\*: LOW\n\n\\***Action**\\*: Next Release\n\nThe code clearly intends to support root-level api\\_version for batch requests (as shown by the comment), but the implementation is broken. This causes silent API version downgrade, which could lead to incorrect client behavior if V2 semantics differ significantly from V1.\n\nChange line 667 from RPC::getAPIVersionNumber(jsonRPC, ...) to RPC::getAPIVersionNumber(jsonOrig, ...) to correctly check the root-level batch request for api\\_version.\n\n\\</details\\>\n\n---\n\n### Additional Context\n\n## RPC Verdict Report\n\n**Pattern**: AC — Batch RPC ignores root-level api\\_version\n\n**Handler**: Batch dispatch in rippled/src/xrpld/rpc/detail/ServerHandler.cpp\n\n**Registered Role**: Role::USER — public HTTP \\| Transport: HTTP\n\n**Verdict**: ⚠️ Code Improvement Needed \\| Confidence: 83%\n\n### Root Cause\n\nBatch requests ignore any root-level api\\_version; each item must carry its own. Clients sending a shared api\\_version silently get the wrong version applied. Fix: propagate root-level api\\_version as default to each item if the item lacks its own.\n\n```cpp\n// ServerHandler.cpp — BUG: root-level api_version not propagated to batch items\n// Batch request: {\"api_version\": 2, \"method\": \"batch\", \"params\": [{...}]}\n// For each item in batch:\nfor (auto& item : batchItems)\n{\n // BUG: item[jss::api_version] not set if item lacks it\n // Root-level api_version is silently ignored\n processRequest(item, context); // uses default version, not root's version 2\n}\n```\n\n### Suggested Fix\n\n```cpp\n// Propagate root api_version to items that lack their own:\nfor (auto& item : batchItems)\n{\n if (!item.isMember(jss::api_version) && request.isMember(jss::api_version))\n item[jss::api_version] = request[jss::api_version]; // inherit root version\n processRequest(item, context);\n}\n```\n\n### Reproduction Tests — src/test/rpc/Batch\\_test.cpp\n\n```cpp\nvoid testBatchRootApiVersionIgnored(FeatureBitset features)\n{\n testcase(\"batch: root-level api_version not propagated to items (documents gap)\");\n using namespace jtx;\n\n Env env{*this, features};\n env.close;\n\n // Batch request with root-level api_version=2\n // Items do NOT specify their own api_version\n Json::Value batchRequest;\n batchRequest[\"method\"] = \"batch\";\n batchRequest[jss::api_version] = 2; // root-level version\n batchRequest[\"params\"] = Json::arrayValue;\n\n Json::Value item1;\n item1[\"method\"] = \"server_info\";\n // No api_version on item — should inherit root's v2\n batchRequest[\"params\"].append(item1);\n\n auto jv = env.rpc(\"json\", batchRequest.toStyledString);\n auto const& result = jv[jss::result];\n\n // If batch is supported: check results use api_version=2 format\n // BEFORE fix: item uses default v1 (ignores root api_version=2)\n // AFTER fix: item uses v2 (inherits root api_version)\n\n // Accept: batch may not be implemented in this build\n BEAST_EXPECT(result.isMember(jss::error) ||\n result.isMember(\"result\"));\n}\n\nvoid testBatchItemOverridesRootApiVersion(FeatureBitset features)\n{\n testcase(\"batch: item api_version overrides root api_version\");\n using namespace jtx;\n\n Env env{*this, features};\n\n // Item explicitly specifies v1, root says v2\n // Item's own api_version should take precedence\n Json::Value batchRequest;\n batchRequest[\"method\"] = \"batch\";\n batchRequest[jss::api_version] = 2; // root says v2\n batchRequest[\"params\"] = Json::arrayValue;\n\n Json::Value item1;\n item1[\"method\"] = \"server_info\";\n item1[jss::api_version] = 1; // item says v1 — should win\n batchRequest[\"params\"].append(item1);\n\n auto jv = env.rpc(\"json\", batchRequest.toStyledString);\n // Item should use v1 format (its own override takes precedence)\n BEAST_EXPECT(jv[jss::result].isMember(jss::error) ||\n jv[jss::result].isMember(\"result\"));\n}\n\nvoid testBatchApiVersionConsistency(FeatureBitset features)\n{\n testcase(\"batch: all items without api_version use same default\");\n using namespace jtx;\n\n Env env{*this, features};\n\n // Two items, no api_version on either\n // Both should use the same default version\n Json::Value batchRequest;\n batchRequest[\"method\"] = \"batch\";\n batchRequest[\"params\"] = Json::arrayValue;\n\n Json::Value item1;\n item1[\"method\"] = \"server_info\";\n Json::Value item2;\n item2[\"method\"] = \"ledger_closed\";\n\n batchRequest[\"params\"].append(item1);\n batchRequest[\"params\"].append(item2);\n\n auto jv = env.rpc(\"json\", batchRequest.toStyledString);\n // Both items should succeed or both return same error type\n BEAST_EXPECT(jv[jss::result].isMember(jss::error) ||\n jv[jss::result].isMember(\"result\"));\n}\n```\n\n### Build & Run\n\n```bash\ncmake --build rippled/build/Debug --target rippled\nrippled/build/Debug/rippled --unittest ripple.rpc.Batch\n```\n\n---\n\nCo-authored by [Augment Code](https://www.augmentcode.com/?utm_source=atlassian&utm_medium=jira_comment&utm_campaign=jira)"
-  },
-  {
-   "number": 7461,
-   "title": "HTTP batch error paths echo full request without secret masking",
-   "url": "https://github.com/XRPLF/rippled/issues/7461",
-   "state": "open",
-   "author": "mvadari",
-   "createdAt": "2026-06-10T17:49:08Z",
-   "updatedAt": "2026-11-29T18:37:22Z",
-   "closedAt": null,
-   "labels": [
-    "Bug",
-    "AI Triage"
-   ],
-   "comments": 3,
-   "body": "1. BUG-G002: HTTP batch error paths echo full request without secret masking\n\n*Severity*: MEDIUM *Attack vector*: AV-004\n\nMultiple error paths in HTTP batch request processing copy the full individual request JSON into the error response without applying any sensitive-field masking. This affects: invalid API version (line 643), server overloaded (lines 685-688), forbidden (lines 700-701), null method (lines 714-715), method not string (lines 729-730), and empty method (lines 744-745). All of these either set r\\[jss::request\\]=jsonRPC or r=jsonRPC (copying the entire request object) without masking.\n\n*Root cause*: The batch error handling uses shortcut error returns that bypass the masking code at lines 888-900, which only applies to the main handler execution error path for non-batch requests.\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:643-644\\`\\`\\`\\`cppr\\[jss::request\\] = jsonRPC; // invalid API version, no masking\\`\\`\\`\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:685-688\\`\\`\\`\\`cppJson::Value r = jsonRPC; // server overloaded, copies FULL requestr\\[jss::error\\] = make\\_json\\_error(server\\_overloaded, \"Server is overloaded\");\\`\\`\\`\n\n\\`src/xrpld/rpc/detail/ServerHandler.cpp:700-701\\`\\`\\`\\`cppJson::Value r = jsonRPC; // forbidden, copies FULL requestr\\[jss::error\\] = make\\_json\\_error(forbidden, \"Forbidden\");\\`\\`\\`\n\n*Exploit scenario*: 1. Send HTTP batch request: \\{\"method\":\"batch\",\"params\":\\[\\{\"method\":\"sign\",\"params\":\\[\\{\"secret\":\"sMySecretKey\"\\}\\],\"api\\_version\":\"invalid\"\\}\\]\\}2. The batch item fails API version validation.3. Response includes r\\[jss::request\\] = jsonRPC, echoing the full batch item including the nested secret in cleartext.4. Same vulnerability exists when the server is overloaded (503) or the role is forbidden (403) for batch items.\n\n*Financial impact*: Same as BUG-G001 - secrets in batch requests that fail early validation are echoed back in cleartext.\n\n*Invariant gap*: No masking on batch error paths. The masking logic at lines 888-900 only covers the non-batch main error path.\n\n*Suggested fix*: Apply the same maskSensitiveFields helper on all batch error paths before including request data in responses."
   }
  ],
  "proposals": [
@@ -1432,7 +1952,6 @@
   "dangell7/batch-txq-weight",
   "dangell7/batch-v2-inner-record",
   "mvadari/batch-multisign-prefix",
-  "mvadari/batch-signer-check-cleanup",
   "ripple/custody-old-batch-cmpt"
  ]
 }
