@@ -1,18 +1,18 @@
 {
  "name": "MPTokensV2",
- "fetchedAt": "2026-12-07T09:04:28.487Z",
+ "fetchedAt": "2026-12-08T09:04:58.360Z",
  "summary": {
-  "status": "merged",
-  "prs": 2,
-  "open": 0,
+  "status": "in development",
+  "prs": 3,
+  "open": 1,
   "merged": 1,
   "issues": 1,
   "proposals": 0,
   "branches": [],
-  "lastActivity": "2026-10-09T21:45:40Z",
+  "lastActivity": "2026-12-07T15:29:25Z",
   "lastMerged": "2026-10-02T22:14:51Z",
   "release": "3.5.0",
-  "totalComments": 24
+  "totalComments": 31
  },
  "release": {
   "version": "3.5.0",
@@ -21,6 +21,78 @@
   "excerpt": "fix: Enable the large Number mantissa with MPTokensV2 by @gregtatcam in https://github.com/XRPLF/rippled/pull/8330"
  },
  "prs": [
+  {
+   "number": 8848,
+   "title": "refactor: Return no paths for an MPT payment to self without MPTokensV2",
+   "url": "https://github.com/XRPLF/rippled/pull/8848",
+   "state": "open",
+   "author": "tyalymov",
+   "createdAt": "2026-12-07T12:37:28Z",
+   "updatedAt": "2026-12-07T15:29:25Z",
+   "closedAt": null,
+   "labels": [],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-12-07T12:40:42Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8848?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#issuecomment-7482324464"
+    },
+    {
+     "author": "tyalymov",
+     "date": "2026-12-07T13:07:39Z",
+     "body": "@gregtatcam this PR handles one MPT self-payment case: a holder pays itself in one MPT, and that MPT is named in `source_currencies`. I have two questions before review:\n\n1. This PR targets `develop` and is gated on `fixCleanup3_6_0`. It changes only `Pathfinder::findPaths`. Does this case also need a 3.5.x backport, or is `develop` enough?\n2. I did not change `MPTEndpointStep`. With `MPTokensV2` enabled, `balanceHookMPT` stops the first step from spending the credit of the last step, so the strand is safe there. Do you want the step to refuse a strand that has the same holder at both ends in one MPT? Or do you want that hook applied for every amendment state? The first option also refuses arbitrage strands under `MPTokensV2`. The second changes `accountHolds` for every caller on ledgers without `MPTokensV2`. If we do either one, I prefer to do it in a separate change.",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#issuecomment-7482990079"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nWith `fixCleanup3_6_0` enabled and `MPTokensV2` not enabled, `ripple_path_find` and `path_find` return no alternatives for a request where the source and destination accounts are the same and the source asset is the destination MPT.\n\nRelated: #917 covers MPT pairs with different assets on the same ledgers. The change is listed in `API-CHANGELOG.md`.\n\n## Context of Change\n\nThe strand for a holder paying itself in one MPT is holder, issuer, holder. Without `MPTokensV2` the payment engine lets the first step of that strand spend what the last step credited, so the estimate can exceed the holder's balance. The debug forward check in `MPTEndpointStep::fwdImp` then fails.\n\nNo transaction reaches this: `Payment` runs MPT through the payment engine only with `MPTokensV2`. Only path finding builds such a strand, through an explicit `source_currencies` entry. The automatic source list already leaves out the destination asset when the source and destination accounts are the same.\n\n`Pathfinder::findPaths` now stops for such a request, next to the existing check for an issuer paying itself. Both RPCs go through it.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\n## Test Plan\n\n`PathMPT_test` asks `ripple_path_find` for a holder paying itself more of an MPT than it holds, with that MPT as the source, without `MPTokensV2`, with and without a transfer fee. It expects no alternatives.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:tialymov/FN-357-mpt_self_payment_path_find",
+   "additions": 71,
+   "deletions": 7,
+   "changedFiles": 3,
+   "commits": 1,
+   "reviewComments": 2,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-07T12:39:44Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-07T13:00:17Z",
+     "body": "### 🟡 Changes recommended\n\nThe API changelog entry remains outside the required Unreleased / Bugfixes section.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/low-v2-light.png\" alt=\"Low severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Move the API change under Unreleased Bugfixes](https://github.com/XRPLF/rippled/pull/8848#discussion_r4825666202) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nPrevents unsafe same-MPT self-payment path estimates when `fixCleanup3_6_0` is enabled and `MPTokensV2` is disabled.\n\n**Changes:**\n- Returns no alternatives through the shared pathfinding implementation.\n- Adds above-balance self-payment tests with and without transfer fees.\n- Documents the RPC behavior change.\n\n| File | Description |\n| ---- | ----------- |\n| src/​xrpld/​rpc/​detail/​Pathfinder.cpp | Adds the amendment-gated self-payment guard. |\n| src/​test/​app/​PathMPT_test.cpp | Adds regression coverage and configurable test amendments. |\n| API-CHANGELOG.md | Documents affected pathfinding requests. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "tyalymov",
+     "state": "COMMENTED",
+     "date": "2026-12-07T13:08:15Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "Copilot",
+     "date": "2026-12-07T13:00:17Z",
+     "path": "API-CHANGELOG.md",
+     "body": "`src/xrpld/rpc/AGENTS.md:5` requires public API changes under `## Unreleased` and explicitly says to create that section when absent. Please move this new entry into `## Unreleased` / `### Bugfixes` above the versioned sections.",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#discussion_r4825666202"
+    },
+    {
+     "author": "tyalymov",
+     "date": "2026-12-07T13:08:14Z",
+     "path": "API-CHANGELOG.md",
+     "body": "`API-CHANGELOG.md` already has a section for the unreleased 3.6.0, added by #7595 after that rule was written, and its `### Bugfixes in 3.6.0` is where this entry goes. A separate `## Unreleased` above it would split the 3.6.0 changes across two sections.",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#discussion_r4825760828"
+    }
+   ]
+  },
   {
    "number": 8329,
    "title": "fix: Enable the large Number mantissa with MPTokensV2",

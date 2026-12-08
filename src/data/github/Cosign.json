@@ -1,6 +1,6 @@
 {
  "name": "Cosign",
- "fetchedAt": "2026-12-07T09:01:59.106Z",
+ "fetchedAt": "2026-12-08T09:02:25.697Z",
  "summary": {
   "status": "in development",
   "prs": 12,
@@ -11,10 +11,10 @@
   "branches": [
    "mvadari/cosign-execute-poc"
   ],
-  "lastActivity": "2026-10-20T00:49:08Z",
+  "lastActivity": "2026-12-07T15:20:39Z",
   "lastMerged": "2026-10-16T21:30:35Z",
   "release": "3.5.0",
-  "totalComments": 377
+  "totalComments": 378
  },
  "release": {
   "version": "3.5.0",
@@ -30,15 +30,23 @@
    "state": "open",
    "author": "ckeshava",
    "createdAt": "2026-10-10T06:11:30Z",
-   "updatedAt": "2026-10-20T00:49:08Z",
+   "updatedAt": "2026-12-07T15:20:39Z",
    "closedAt": null,
-   "labels": [],
+   "labels": [
+    "PR: has conflicts"
+   ],
    "comments": [
     {
      "author": "codecov[bot]",
      "date": "2026-10-10T06:14:29Z",
      "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8556?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `99.77376%` with `1 line` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8556?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [...libxrpl/tx/transactors/proposal/ProposalStatus.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8556?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvdHJhbnNhY3RvcnMvcHJvcG9zYWwvUHJvcG9zYWxTdGF0dXMuY3Bw) | 99.7% | [1 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8556?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
      "url": "https://github.com/XRPLF/rippled/pull/8556#issuecomment-6094550507"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-07T15:20:39Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8556#issuecomment-7486683348"
     }
    ],
    "body": "## High Level Overview of Change\n\nAdds the `transaction_proposal` RPC from [XLS-0103 \"On-Chain Cosigner\"](https://github.com/XRPLF/XRPL-Standards/blob/master/XLS-0103-onchain-cosigner/README.md) §8. It returns a `TransactionProposal` ledger entry together with its computed completeness on the queried ledger. A wallet or signer sees how far a proposal is from a submittable transaction without re-deriving it.\n\n### Request\n\nA proposal is addressed by `proposal_id`, or by the target `account` plus the proposed transaction's `ticket_seq`, on any `ledger_index`. Field types and error codes match the `transaction_proposal` object of `ledger_entry`.\n\n| Error | When |\n|---|---|\n| `invalidParams` | neither or both addressing forms are given |\n| `malformedRequest` | bad `proposal_id` or `ticket_seq` |\n| `malformedAddress` | bad `account` |\n| `entryNotFound` | no proposal at the derived key, including an index that names another entry type |\n| `lgrNotFound` | the requested ledger is unavailable |\n\n### Response\n\n- `proposal_id` and `proposal`: the raw entry, as `ledger_entry` would return it.\n- `proposal_status`: `pending`, `complete`, or `expired`, evaluated terminal-first. Expired means `Expiration` reached by the parent close time, or `LastLedgerSequence` below the earliest ledger the transaction could still enter.\n- `signing_status`: one row per required authorization, in a fixed order. The target account or its `Delegate` comes first, then any `Counterparty`, then any `Sponsor`, then each `Batch` participant in ascending account order. For a `LoanSet` without a `Counterparty`, the owner of its `LoanBroker` fills that row.\n- Each row carries `account`, `signed`, and a `reason` when unsigned. An account with a live `SignerList` also reports `quorum`, a `signers` roster with per-member `signed` flags, and `signed_weight` once shares exist.\n- `tx_blob`: the stored `ProposedTransaction` in submit-ready binary form, present whenever every row is satisfied. An expired proposal that reached quorum still holds a submittable transaction (§13.4).\n\n### How the verdict is computed\n\nEach row's `signed` is the answer of the unmodified `Transactor::checkSign` for that account and its signature slot; its `NotTEC` maps to the `reason`. Sponsor rows start from the unmodified `Transactor::checkSponsor`, and a `Delegate` row from the type-erased `xrpl::invokeCheckPermission`. Both run on an `STTx` rebuilt from the stored transaction. These are the rules submission applies, so the verdicts cannot drift.\n\n## Context of Change\n\n`TransactionProposalSign` (#8127) is not merged yet, so the tests stage collected signatures into the stored `ProposedTransaction` through the open-ledger overlay. The last test collects real multi-signatures, checks that the returned `tx_blob` hashes to the signed transaction, and submits it.\n\nThis PR first targeted the `ripple/cosign` integration branch. #8538 merged that branch into `develop` and deleted it, which closed this PR. It now targets `develop` and carries a merge of `develop`; the diff against `develop` is the same ten files.\n\n## Test Plan\n\n`src/test/rpc/TransactionProposal_test.cpp` is new and runs fourteen cases:\n\n- amendment disabled (`featureCosign` off)\n- malformed requests\n- unsigned proposal is pending\n- single signature against the live account keys\n- multi-signature shares against the live `SignerList`\n- signature material the Sign transaction never produces\n- delegated proposed transaction\n- proposed `Batch` inner delegation and sponsorship\n- counterparty co-signature\n- sponsor co-signature or pre-authorization\n- sponsorship submission rejects outright\n- proposed `Batch` participants\n- terminal proposals report expired\n- a complete proposal's `tx_blob` is submittable\n\nThe two `Batch` cases also pin each operand of the account-creation rule. They cover the turn gates of an account an earlier inner creates, and the row an inner verdict for the outer account lands on.\n\n## API Impact\n\n- [x] Public API: New feature (new methods and/or new fields)\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n\nNew public RPC method `transaction_proposal`; the `API-CHANGELOG.md` entry in this PR lists every field. In `libxrpl`, the `ReadView` overload of `Transactor::checkSign` becomes `public` with the same signature, and `xrpl/tx/transactors/proposal/ProposalStatus.h` is added.\n\n## Before / After\n\nBefore, a client read the entry with `ledger_entry` and fetched every relevant `SignerList`, account root, `Sponsorship` entry and `LoanBroker`. It then re-implemented the authorization rules itself. After, one call answers:\n\n```json\n{ \"command\": \"transaction_proposal\", \"account\": \"rTARGET...\", \"ticket_seq\": 1201, \"ledger_index\": \"validated\" }\n```\n\n```json\n{\n  \"proposal_id\": \"C1A2...\",\n  \"proposal\": { \"LedgerEntryType\": \"TransactionProposal\", \"Owner\": \"rPROPOSER...\", \"Expiration\": 800000000,\n                \"ProposedTransaction\": { \"TransactionType\": \"Payment\", \"Account\": \"rTARGET...\", \"TicketSequence\": 1201, \"SigningPubKey\": \"\", \"Signers\": [ ... ] },\n                \"index\": \"C1A2...\" },\n  \"proposal_status\": \"pending\",\n  \"signing_status\": [\n    { \"account\": \"rTARGET...\", \"signed\": false, \"reason\": \"inadequate_signatures\", \"signed_weight\": 1, \"quorum\": 2,\n      \"signers\": [ { \"account\": \"rBOB...\", \"weight\": 1, \"signed\": true }, { \"account\": \"rCAROL...\", \"weight\": 1, \"signed\": false } ] }\n  ],\n  \"ledger_index\": 12345678,\n  \"validated\": true\n}\n```\n\nOnce the second share is collected, the same call answers `\"proposal_status\": \"complete\"` and adds a `tx_blob` that `submit` accepts as is.\n\nPerformance: read-only, one `SignerList` read per required account plus one account-root read per collected signer. No locks beyond the ledger lookup every RPC performs.\n\n\n## Future Tasks\n\n- When #8127 lands, its role-resolution and jtx signing helpers can replace the suite's overlay staging and the evaluator's required-signer mirrors.\n- Propose the §8 additions to XLS-0103. This change ships six `reason` values beyond the §8.1.2 table: `invalid_sponsorship`, `sponsorship_entry_required`, `counterparty_unresolvable`, `no_delegate_permission`, `sequence_mismatch` and `ticket_reserved`. It also adds rows for non-co-signing inner Sponsors and for rejected `BatchSigners` entries, and attests the gates §8.1.3.4 leaves open.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
