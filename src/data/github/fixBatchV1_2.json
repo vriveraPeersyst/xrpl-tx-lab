@@ -1,6 +1,6 @@
 {
  "name": "fixBatchV1_2",
- "fetchedAt": "2026-12-08T09:10:14.616Z",
+ "fetchedAt": "2026-12-09T09:10:07.014Z",
  "summary": {
   "status": "in development",
   "prs": 8,
@@ -23,9 +23,9 @@
    "mvadari/batch-multisign-prefix",
    "ripple/custody-old-batch-cmpt"
   ],
-  "lastActivity": "2026-12-07T18:57:19Z",
+  "lastActivity": "2026-12-09T00:06:16Z",
   "release": "3.4.1",
-  "totalComments": 355
+  "totalComments": 398
  },
  "release": {
   "version": "3.4.1",
@@ -35,253 +35,301 @@
  },
  "prs": [
   {
-   "number": 8827,
-   "title": "fix: Restore the batch write limit in BatchWriter::store",
-   "url": "https://github.com/XRPLF/rippled/pull/8827",
-   "state": "open",
-   "author": "nbougalis",
-   "createdAt": "2026-12-03T17:21:33Z",
-   "updatedAt": "2026-12-07T18:57:19Z",
-   "closedAt": null,
-   "labels": [
-    "Trivial"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-12-03T17:23:40Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8827?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8827#issuecomment-7386436271"
-    }
-   ],
-   "body": "PR #7086 converted the anonymous enum in nodestore/Types.h into constexpr constants. In doing so, it accidentally changed the backpressure check in BatchWriter::store from the batched write limit to the preallocation size.\n\nThis impacts callers of store(), who will now block once 256 objects land in the queue (down from the intended value of 65,536). Further downstream, the write load check in LedgerMaster::doAdvance will be true, because the largest value that getWriteLoad() returns will never exceed the threshold.\n\nThis commit restores the correct value, as it was prior to #7086.",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "nbougalis:fix7086",
-   "additions": 1,
-   "deletions": 1,
-   "changedFiles": 1,
-   "commits": 1,
-   "reviewComments": 1,
-   "reviews": [
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-12-03T17:40:24Z",
-     "body": "### 🟢 Approval recommended\n\nNo active review issues remain for the change restoring the intended NodeStore batch-write backpressure threshold.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nRestores the intended NodeStore batch-write backpressure threshold after the regression introduced in #7086.\n\n**Changes:**\n- Uses `kBatchWriteLimitSize` instead of the preallocation size, restoring the queue limit from 256 to 65,536 objects.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​nodestore/​BatchWriter.cpp` | Corrects the blocking threshold in `BatchWriter::store`. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-12-04T13:52:13Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "APPROVED",
-     "date": "2026-12-07T18:57:19Z",
-     "body": "LGTM."
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "ckeshava",
-     "date": "2026-12-07T18:57:19Z",
-     "path": "src/libxrpl/nodestore/BatchWriter.cpp",
-     "body": "nit: no test makes `store()` wait here. The nodestore tests use `DummyScheduler`, which writes each batch synchronously, so the queue never holds more than one object and this line behaves the same with either constant. That is how #7086 slipped through. A test like this (new file `src/tests/libxrpl/nodestore/BatchWriter.cpp`) would pin the limit and `getWriteLoad()`; it hangs on the commit before this fix and passes here:\n\n```cpp\n#include <xrpl/nodestore/NodeObject.h>\n#include <xrpl/nodestore/Scheduler.h>\n#include <xrpl/nodestore/Types.h>\n#include <xrpl/nodestore/detail/BatchWriter.h>\n\n#include <gtest/gtest.h>\n\n#include <cstddef>\n\nnamespace xrpl::node_store {\n\nnamespace {\n\n// Holds back the batch write so stored objects pile up in the queue.\nclass HeldScheduler : public Scheduler\n{\npublic:\n    void\n    scheduleTask(Task& task) override\n    {\n        held_ = &task;\n    }\n\n    void\n    onFetch(FetchReport const&) override\n    {\n    }\n\n    void\n    onBatchWrite(BatchWriteReport const&) override\n    {\n    }\n\n    // Runs the held write, which the BatchWriter destructor waits for.\n    void\n    runHeld()\n    {\n        held_->performScheduledTask();\n    }\n\nprivate:\n    Task* held_ = nullptr;\n};\n\nstruct NullCallback : BatchWriter::Callback\n{\n    void\n    writeBatch(Batch const&) override\n    {\n    }\n};\n\n}  // namespace\n\n// If the backpressure limit regresses, this test fails by hanging rather than\n// by reporting a failure: store() waits for a write that the held scheduler\n// never runs. A stuck BatchWriter test therefore means the limit is wrong.\nTEST(BatchWriter, StoreDoesNotBlockBelowBatchWriteLimit)\n{\n    // One more than the preallocation size, far below the write limit.\n    constexpr std::size_t kCount = kBatchWritePreallocationSize + 1;\n    static_assert(kCount < kBatchWriteLimitSize);\n\n    HeldScheduler scheduler;\n    NullCallback callback;\n    BatchWriter writer(callback, scheduler);\n\n    for (std::size_t i = 0; i < kCount; ++i)\n        writer.store(nullptr);  // Blocks forever if the limit regresses.\n\n    EXPECT_EQ(writer.getWriteLoad(), static_cast<int>(kCount));\n    scheduler.runHeld();\n}\n\n}  // namespace xrpl::node_store\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/8827#discussion_r4830480558"
-    }
-   ]
-  },
-  {
    "number": 8707,
-   "title": "Add batch tx to TxQ, reduced",
+   "title": "feat: Add batch tx to TxQ, reduced",
    "url": "https://github.com/XRPLF/rippled/pull/8707",
    "state": "open",
    "author": "oleks-rip",
    "createdAt": "2026-11-09T16:54:55Z",
-   "updatedAt": "2026-12-07T15:20:59Z",
+   "updatedAt": "2026-12-09T00:06:16Z",
    "closedAt": null,
-   "labels": [
-    "PR: has conflicts"
-   ],
+   "labels": [],
    "comments": [
     {
      "author": "github-actions[bot]",
      "date": "2026-12-07T15:20:59Z",
      "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
      "url": "https://github.com/XRPLF/rippled/pull/8707#issuecomment-7486693290"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-08T17:08:26Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#issuecomment-7524628050"
+    },
+    {
+     "author": "codecov[bot]",
+     "date": "2026-12-08T17:12:30Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8707?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `97.91667%` with `6 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8707?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/app/misc/detail/TxQ.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8707?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL2FwcC9taXNjL2RldGFpbC9UeFEuY3Bw) | 97.9% | [6 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8707?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#issuecomment-7524740413"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-08T19:24:05Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#issuecomment-7528484718"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-08T23:26:15Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#issuecomment-7534582106"
     }
    ],
    "body": "## High Level Overview of Change\nBatch transactions allow to be queued.\nSome limitations: Batch tx (or its inner) can't replace or be replaced. Batch txs  can't be evicted (incoming tx still looks for next cheapest regualr tx trying to evict it).  Batch txs can't cleanup the queue or queue can't be cleaned if it contains batch.",
    "merged": false,
    "mergedAt": null,
-   "draft": true,
+   "draft": false,
    "base": "develop",
    "head": "oleks-rip:txq_batch_reduce",
-   "additions": 3061,
-   "deletions": 185,
+   "additions": 3156,
+   "deletions": 148,
    "changedFiles": 4,
-   "commits": 2,
-   "reviewComments": 0,
-   "reviews": [],
-   "reviewCommentsList": []
-  },
-  {
-   "number": 8281,
-   "title": "test: Cover LastLedgerSequence on Batch inner transactions",
-   "url": "https://github.com/XRPLF/rippled/pull/8281",
-   "state": "open",
-   "author": "dangell7",
-   "createdAt": "2026-09-23T22:42:02Z",
-   "updatedAt": "2026-12-07T15:20:13Z",
-   "closedAt": null,
-   "labels": [
-    "Trivial"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-09-23T22:44:02Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8281?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-5804178314"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-09T22:34:04Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-6090379669"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-04T22:59:51Z",
-     "body": "@dangell7 good to go once you update the branch",
-     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-6644340357"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-12-07T15:20:13Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-7486669981"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\n`inner last ledger sequence` in `Batch_test`: an inner transaction's own `LastLedgerSequence` is honoured. An inner whose value is ahead of the ledger applies; one whose value has passed fails `tefMAX_LEDGER` in preclaim, so under `tfAllOrNothing` no inner applies and under `tfIndependent` only that inner fails.\n\n## Context of Change\n\n`Transactor::checkPriorTxAndLastLedger` runs for every Batch inner in preclaim, but no test exercised `LastLedgerSequence` on an inner. Client libraries currently forbid the field on inners, and this is the behaviour they would be relaxing to.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\nN/A",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "XRPLF:dangell7/batch-inner-last-ledger-sequence",
-   "additions": 124,
-   "deletions": 0,
-   "changedFiles": 1,
-   "commits": 2,
-   "reviewComments": 0,
+   "commits": 4,
+   "reviewComments": 23,
    "reviews": [
     {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-09-23T22:42:51Z",
-     "body": "Test-only addition to Batch_test.cpp covering LastLedgerSequence handling for Batch inner transactions (ahead-of-ledger success, expired-inner failure under tfAllOrNothing, and partial failure under tfIndependent). The three scenarios are internally consistent with the described preclaim/tefMAX_LEDGER behavior, follow existing jtx/Batch test DSL conventions (submitBatch, validateClosedLedger, TestLedgerData), and the sequence/balance assertions in each block match the expected inner-application outcomes. No correctness, security, or resource issues found in the added code."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
+     "author": "depthfirst-app[bot]",
      "state": "COMMENTED",
-     "date": "2026-09-23T23:00:00Z",
-     "body": "## Copilot review overview\n\n### 🟢 Approval recommended\n\nThe reviewed test coverage is complete with no unresolved blocking issues.\n\n**Review effort:** Lite  \n**Findings:** None\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nAdds Batch tests covering inner `LastLedgerSequence` behavior in atomic and independent execution modes.\n\n**Changes:**\n- Tests valid future ledger sequences.\n- Tests expired inners under `tfAllOrNothing` and `tfIndependent`.\n- Verifies resulting ledger state.\n\n| File | Description |\n|---|---|\n| `src/​test/​app/​Batch_test.cpp` | Adds inner `LastLedgerSequence` Batch test coverage. |\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
-    },
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-10-03T00:27:20Z",
-     "body": "Test-only addition to Batch_test.cpp introducing testInnerLastLedgerSequence, which exercises LastLedgerSequence handling for Batch inner transactions under tfAllOrNothing and tfIndependent. The three sub-cases (ahead-of-ledger success, all-or-nothing rollback on tefMAX_LEDGER, and independent partial failure) are internally consistent: fee calculations match the inner count, expected sequence deltas align with which transactions actually apply, and the validateClosedLedger expectations match the described all-or-nothing vs independent semantics. No production code is touched, consistent with the stated goal of covering existing preclaim behavior (checkPriorTxAndLastLedger) that was previously untested for Batch inners. No correctness, security, or style issues were found in the added lines."
-    },
-    {
-     "author": "dangell7",
-     "state": "COMMENTED",
-     "date": "2026-10-03T20:36:06Z",
-     "body": "Test-only change: adds testInnerLastLedgerSequence to Batch_test (src/test/app/Batch_test.cpp:5899-6020, registered at 6061), which exercises sfLastLedgerSequence on an inner Batch transaction against Transactor::checkPriorTxAndLastLedger in preclaim (src/libxrpl/tx/Transactor.cpp:781-783), reached through applyBatchTransactions (src/libxrpl/tx/apply.cpp:202-262): an inner ahead of the ledger applies, an expired one fails tefMAX_LEDGER, under tfAllOrNothing nothing applies and under tfIndependent only the expired inner fails. No source under src/libxrpl or src/xrpld changes. The one changed file matches the *_test.cpp and src/test/** exclusions in repo.yaml, so no finding was drafted and nothing is carried. The head built with the repo.yaml commands (build.log, rc 0) and ./xrpld --unittest=Batch --unittest-jobs 4 ran 50 cases, 4080 tests, 0 failures with the new case included (unittest.log), so there was no failure to check at the merge base. Toolchain note for ENGINEERING: the prebuilt protoc and grpc_cpp_plugin from conan.xrplf.org are Nix-built and request a /nix/store ELF loader this host lacks, so I ran them through /lib64/ld-linux-x86-64.so.2 via wrappers under $BUILD/toolwrap seeded into the cmake cache; nothing outside the build directory was touched and every session on this host needs the same until the host or the packages change.\n\n0 inline comment(s), 0 finding(s) in this body, 0 held."
-    },
-    {
-     "author": "mvadari",
-     "state": "APPROVED",
-     "date": "2026-11-04T22:59:06Z",
+     "date": "2026-12-08T17:21:31Z",
      "body": ""
-    }
-   ],
-   "reviewCommentsList": []
-  },
-  {
-   "number": 8219,
-   "title": "fix: Mask secrets in batch RPC errors",
-   "url": "https://github.com/XRPLF/rippled/pull/8219",
-   "state": "open",
-   "author": "joshuahamsa",
-   "createdAt": "2026-09-13T01:47:06Z",
-   "updatedAt": "2026-12-07T15:20:05Z",
-   "closedAt": null,
-   "labels": [
-    "PR: has conflicts"
-   ],
-   "comments": [
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-09-13T01:47:16Z",
-     "body": "⚠️ This PR contains unsigned commits. To get your PR merged, please sign them. ⚠️\n\nIf only the most recent commit is unsigned, you can run:\n1. Amend the commit: `git commit --amend --no-edit -n -S`\n2. Overwrite the commit: `git push --force-with-lease`\n\nIf multiple commits are unsigned, you can run:\n1. Go into interactive rebase mode: `git rebase --interactive HEAD~<NUM_OF_COMMITS>`, where `NUM_OF_COMMITS` is the number of most recent commits that will be available to edit.\n2. Change \"pick\" to \"edit\" for the commits you need to sign, and then save and exit.\n3. For each commit, run: `git commit --amend --no-edit -n -S`\n4. Continue the rebase: `git rebase --continue`\n5. Overwrite the commit(s): `git push --force-with-lease`\n\nIf you're new to commit signing, there are different ways to set it up:\n\n<details>\n<summary><b>Sign commits with <code>gpg</code></b></summary>\n<p></p>\n\nFollow the steps below to set up commit signing with `gpg`:\n1. [Generate a GPG key](https://docs.github.com/en/authentication/managing-commit-signature-verification/generating-a-new-gpg-key)\n2. [Add the GPG key to your GitHub account](https://docs.github.com/en/authentication/managing-commit-signature-verification/adding-a-gpg-key-to-your-github-account)\n3. [Configure `git` to use your GPG key for commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key#telling-git-about-your-gpg-key)\n</details>\n\n<details>\n<summary><b>Sign commits with <code>ssh-agent</code></b></summary>\n<p></p>\n\nFollow the steps below to set up commit signing with `ssh-agent`:\n1. [Generate an SSH key and add it to `ssh-agent`](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)\n2. [Add the SSH key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account)\n3. [Configure `git` to use your SSH key for commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key#telling-git-about-your-ssh-key)\n</details>\n\n<details>\n<summary><b>Sign commits with 1Password</b></summary>\n<p></p>\n\nYou can also sign commits using 1Password, which lets you sign commits with biometrics without the signing key leaving the local 1Password process.\nSee [use 1Password to sign your commits](https://developer.1password.com/docs/ssh/git-commit-signing/).\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-5650037499"
-    },
-    {
-     "author": "codecov[bot]",
-     "date": "2026-09-13T18:03:35Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8219?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-5655069273"
-    },
-    {
-     "author": "bthomee",
-     "date": "2026-11-06T20:42:14Z",
-     "body": "@joshuahamsa I had been working on a stack of RPC-related changes over the last few months, and one of them (#8488) has the same objective as this PR.\n\nMy PR has some differences with yours:\n- One shared module `src/xrpld/rpc/detail/MaskSecrets.{h,cpp}` with `maskSecrets`, `hasSecret` and `loggable`. It replaces both inline blocks and is used at every echo site, including the eight batch paths.\n- The field list grows from four names to sixteen. The twelve new names are `admin_password`, `admin_user`, `master_key`, `master_seed`, `master_seed_hex`, `password`, `url_password`, `url_username`, `username`, `validation_key`, `validation_private_key`, `validation_seed`.\n- Masks and caps every request or reply written to the log at ten thousand characters. Sites covered: `fillHandler`, the four `transactionSign*` functions, `RPCSub`, the WebSocket receive trace, the duration line, both internal-error lines, the HTTP reply dump, and the `[rpc_startup]` command and result.\n- The slow-request duration line no longer lifts the request body to warn or error.\n- The command line client masks `request_sent`, which carries the config's `admin_password`. It logs the parsed and masked request and reply instead of the raw text.\n- The libxrpl `httpReply` trace logs the status only. The HTTPClient header trace stops at the header delimiter.\n- An unparsed WebSocket frame is answered with its size instead of its body. An unparsable `[rpc_startup]` line is reported by position and skipped.\n- Tests: a new `MaskSecrets_test.cpp` suite with eleven cases, plus seven new cases in `ServerStatus_test.cpp`.\n\nAs your PR had some nice tests, they inspired me to add a few more cases to my PR. If you don't mind, I propose that we consider my PR instead, as I think it addresses the secret masking more comprehensively. If you have time, please take a look and provide a review, which would be much appreciated!",
-     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-6695035101"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-12-07T15:20:05Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-7486666045"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nMask `secret`, `seed`, `seed_hex`, and `passphrase` fields when HTTP batch RPC requests are rejected before handler execution. Masking traverses nested objects and arrays so sensitive values are not echoed in error responses or debug reply logs.\n\nCloses #7461.\n\n## Context of Change\n\nThe normal RPC handler-error path masks sensitive fields before attaching request data to an error response. Eight early-error paths in HTTP batch processing instead copied the request item directly into the response, bypassing that masking.\n\nThis change applies masking only to the copied request data used by those error paths. It leaves the original request available to subsequent processing and does not sanitize successful handler output, which can legitimately contain generated wallet credentials.\n\n## API Impact\n\nThis is a non-breaking public API bug fix. The affected error responses preserve their existing structure, codes, messages, IDs, and non-sensitive request fields; only sensitive field values are replaced with `<masked>`. `API-CHANGELOG.md` documents the change.\n\n## Before / After\n\nBefore, an early failure such as an invalid `api_version`, forbidden method, overload, malformed method, malformed `ripplerpc`, or non-object batch item could echo sensitive request values verbatim.\n\nAfter, sensitive fields in the echoed request copy are masked recursively. Other batch items continue to execute normally unless the client is already over the resource limit.\n\n## Test Plan\n\n- Verified the regression tests fail against the original handler with the sensitive sentinels present.\n- Built the standard `xrpld` target in the repository's Nix CI environment with GCC 15.2.\n- Ran all automatic RPC and server suites: 51 suites, 341 cases, 78,050 assertions, zero failures.\n- Ran explicit `clang-tidy` on the changed C++ files.\n- Ran applicable pre-commit checks, including the pinned formatter, include-style checks, spelling, and Markdown formatting.\n\nDrafted by GPT 6 Astra: Light, Reviewed by GPT 6 Astra: High",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "joshuahamsa:fix/7461-batch-error-masking",
-   "additions": 234,
-   "deletions": 0,
-   "changedFiles": 4,
-   "commits": 2,
-   "reviewComments": 0,
-   "reviews": [
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-09-13T02:03:10Z",
-     "body": "### 🟢 Approval recommended\n\nNo unresolved review comments; all reviewed changes are assessed as ready.\n\n<details>\n<summary>Pull request overview</summary>\n\nFixes secret leakage in HTTP batch RPC errors by recursively masking sensitive fields.\n\n**Changes:**\n- Masks secrets in early batch-error responses.\n- Adds regression tests.\n- Documents the API fix.\n</details>\n\n<details>\n<summary>File summaries</summary>\n\n| File | Description |\n|---|---|\n| `src/xrpld/rpc/detail/ServerHandler.cpp` | Masks sensitive fields in batch errors. |\n| `src/test/server/ServerStatus_test.cpp` | Tests recursive masking and request preservation. |\n| `API-CHANGELOG.md` | Documents the bug fix. |\n</details>\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 3/3 changed files\n- **Comments generated:** 0\n- **Review effort level:** Lite\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
     },
     {
      "author": "copilot-pull-request-reviewer[bot]",
      "state": "COMMENTED",
-     "date": "2026-09-13T20:38:56Z",
-     "body": "### 🟢 Approval recommended\n\nThe secret-masking fix includes regression coverage and documentation with no unresolved blocking issues.\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 4/4 changed files\n- **Comments generated:** 0 new\n- **Review effort level:** Lite\n</details>"
+     "date": "2026-12-08T17:29:58Z",
+     "body": "### 🟡 Changes recommended\n\nBatch queue defects misclassify retryable failures as malformed, bypass clearing safeguards, and reject valid eviction fallbacks, while new tests can hang or access empty queues.\n\n<details open>\n<summary><strong>9 open issues</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Skip protected accounts when selecting an eviction candidate](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892611) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Preserve stale-inner results to avoid marking Batches BAD](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892722) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject outer Batches during queue clearing](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892802) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Preserve inner admission errors to avoid marking Batches BAD](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892865) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Bound padding submissions to prevent an infinite test loop](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892980) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Guard queue access after a failed admission assertion](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893100) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Check queue admission before accessing the first entry](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893196) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Bound padding submissions to prevent an infinite test loop](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893271) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Allow same-Batch alternatives to share a queued slot](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893348) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nAdds Batch transaction support to TxQ, tracking outer and inner transactions together across accounts.\n\n**Changes:**\n- Adds Batch admission, ordering, rollback, and removal logic.\n- Introduces Batch-specific replacement, eviction, and queue-clearing restrictions.\n- Expands tests for congestion, tickets, collisions, blockers, and dependency cycles.\n\n| File | Description |\n| ---- | ----------- |\n| src/​xrpld/​app/​misc/​TxQ.h | Adds parent Batch tracking to queued entries. |\n| src/​xrpld/​app/​misc/​detail/​TxQ.cpp | Implements Batch-aware queue management. |\n| src/​test/​app/​TxQ_test.cpp | Adds Batch queue scenarios and regression coverage. |\n| src/​test/​app/​Batch_test.cpp | Updates congestion tests to expect Batch queuing. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
     },
     {
-     "author": "mvadari",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-11-04T22:45:57Z",
-     "body": "This logic already exists inline in ServerHandler.cpp:560-570 and ServerHandler.cpp:974-985 - please use the same logic/helper across those locations as well, so that we don't have duplicated logic."
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:15:12Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:15:39Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:16:08Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:16:40Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:16:58Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:17:14Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:17:32Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:18:13Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:20:20Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:28:04Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-08T23:49:13Z",
+     "body": "### 🟡 Changes recommended\n\nA stale inner unconditionally removes an otherwise viable non-atomic Batch, discarding the outer and other pending transactions that could still succeed.\n\n<details open>\n<summary><strong>3 open issues</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Preserve viable non-atomic Batches when an inner goes stale](https://github.com/XRPLF/rippled/pull/8707#discussion_r4849492518) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Expire all-or-nothing Batches at the earliest member deadline](https://github.com/XRPLF/rippled/pull/8707#discussion_r4849492584) · New\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reconsider ready units after removing Batch members](https://github.com/XRPLF/rippled/pull/8707#discussion_r4849492627) · New\n</details>\n\n<details>\n<summary><strong>9 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Preserve inner admission errors to avoid marking Batches BAD](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892865)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Reject outer Batches during queue clearing](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892802)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Preserve stale-inner results to avoid marking Batches BAD](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892722)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Skip protected accounts when selecting an eviction candidate](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892611)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Allow same-Batch alternatives to share a queued slot](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893348)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Bound padding submissions to prevent an infinite test loop](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893271)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Check queue admission before accessing the first entry](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893196)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Guard queue access after a failed admission assertion](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893100)\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Bound padding submissions to prevent an infinite test loop](https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892980)\n</details>\n\n<sub>Review effort: Balanced</sub>"
     }
    ],
-   "reviewCommentsList": []
+   "reviewCommentsList": [
+    {
+     "author": "depthfirst-app[bot]",
+     "date": "2026-12-08T17:21:32Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "🟡 **Severity: MEDIUM**\n\n`processQueueIsFull` only inspects the single lowest-fee non-self account in `byFee_` and returns `telCAN_NOT_QUEUE_FULL` if its trailing entry is a Batch or Batch inner transaction. One minimum-fee Batch at the bottom of `byFee_` permanently blocks fee-based eviction of all other queued regular transactions.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** Instead of immediately returning `telCAN_NOT_QUEUE_FULL` when the cheapest non-self account's trailing entry is a Batch or Batch inner transaction, the code should continue iterating through `byFee_` (via the reverse iterator) to find the next cheapest non-self account whose trailing entry is a regular (non-Batch) transaction. This requires wrapping the candidate selection, fee-level computation, and eviction logic in a loop:\n\n1. After the `!isRegular(dropRIter->second)` check at line 1134 returns true (i.e., the candidate is a Batch), instead of returning, advance `lastRIter` past all entries belonging to that Batch account (similar to the existing skip-self logic at lines 1071-1074).\n2. Continue the loop to evaluate the next cheapest non-self account.\n3. Only return `telCAN_NOT_QUEUE_FULL` if no evictable regular-transaction account is found after exhausting all candidates in `byFee_`.\n\nThe PR description states \"incoming tx still looks for next cheapest regular tx trying to evict it\" but the code does not implement this fallback. The entire block from the reverse iterator search (line 1070) through eviction (line 1147) needs to be wrapped in a loop that skips Batch-holding accounts and tries subsequent candidates.\n\n</details>",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844765356"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:55Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "The PR description promises the next-cheapest regular eviction target, but this return rejects an incoming transaction as soon as the cheapest account ends in a Batch, even when other accounts have cheaper, evictable regular transactions. Skip protected accounts during candidate selection and update the eviction tests to cover that fallback.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892611"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:55Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "An empty processor list here means the current ledger made the inners unusable, not that the Batch is malformed. Returning `temINVALID_INNER_BATCH` causes `NetworkOPs` to cache the hash as BAD and exclude it from local retries. Preserve an appropriate stale-sequence or stale-ticket result instead, and update the stale-inner expectations.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892722"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:55Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "This only excludes inner entries, so clearing can still apply a Batch outer whose inners belong to other accounts or use tickets beyond the cleared range. That bypasses the cross-account `isSeqReady` gate and the stated no-Batch clearing restriction. Reject outer Batches too, and update `testBatchClearQueue`'s second case to expect queuing rather than immediate application.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892802"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:56Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Temporary inner-admission failures, such as a full account queue or a queued-slot collision, are converted to `temINVALID_INNER_BATCH`. `NetworkOPs.cpp:1892–1895,2005–2009` then marks the Batch hash BAD and excludes it from local retries. Return the original admission result after rollback, and update tests that currently expect a malformed result for these failures.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892865"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:56Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "The loop only terminates if submissions increase txCount. Env's TER check is non-fatal, so a regression that rejects padding transactions leaves this running indefinitely instead of failing the test. The C++ Tests rule requires tests to fail rather than hang; bound submissions using the initial number of missing entries.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844892980"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:57Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "BEAST_EXPECT does not stop execution. If the preceding admission regresses and bobQueue is empty, the following front()/back() calls have undefined behavior instead of reporting the failure safely. Follow the C++ Tests rule to return after a failed prerequisite assertion.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893100"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:57Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "The submission expectations are non-fatal, so a failed queue admission can leave this vector empty and front() then has undefined behavior. The C++ Tests rule requires guarding prerequisites that later assertions depend on; check the queue before reading its first entry.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893196"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:57Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "If a padding transaction fails to queue, Env records a non-fatal expectation failure and txCount does not advance, so this loop can hang the suite. Follow the C++ Tests rule that tests must fail rather than hang by limiting submissions to the initial number of missing entries.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893271"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T17:29:58Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "This also rejects an inner when the existing entry belongs to the same Batch. Batch::preflight deliberately permits distinct inners sharing a sequence or ticket in tfOnlyOne/tfIndependent mode, but the second such inner now causes admission to roll back with temINVALID_INNER_BATCH under congestion. Reserve one slot for those same-unit alternatives rather than treating them as replacement of a foreign queued transaction, and cover both modes in the queue tests.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4844893348"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:15:12Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Fixed. The search for an eviction candidate now skips accounts whose last queued entry is a Batch outer or inner, and picks the next cheapest account whose last entry is a regular tx.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849162802"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:15:39Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Fixed. When every inner is stale, the Batch now returns the first stale inner's result (tefPAST_SEQ or tefNO_TICKET) instead of temINVALID_INNER_BATCH, so the hash is no longer marked BAD.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849167580"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:16:08Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Fixed. tryClearAccountQueueUpThruTx now refuses to clear through any non-regular entry (a Batch outer or an inner) and falls back to the normal queue path. The range erase no longer needs to handle Batches, so it is back to the original code with an assert.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849172479"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:16:40Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Fixed. After rollback, the Batch now returns the failing inner's own result (telCAN_NOT_QUEUE, telCAN_NOT_QUEUE_BLOCKS, terPRE_SEQ, ...) instead of temINVALID_INNER_BATCH.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849177806"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:16:58Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "Fixed. The loop now submits at most the number of entries missing at the start, and the txCount check after the loop reports a failure.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849180575"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:17:14Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "Fixed. The test now returns if the bobQueue size check fails, before front()/back() are called.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849183105"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:17:32Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "Fixed. The test now reads the queue into a variable and returns if it is empty, before front() is called.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849185854"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:18:13Z",
+     "path": "src/test/app/TxQ_test.cpp",
+     "body": "Fixed, the same way as comment 5.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849191871"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:20:20Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Kept as a documented limitation. The queue holds one entry per sequence or ticket, so a `tfOnlyOne/tfIndependent` Batch whose inners share a sequence or ticket can't be queued. It is rejected with `telCAN_NOT_QUEUE` (no longer `tem`, after the fix for comment 4) and can still be applied directly. Supporting a shared slot would need a single stand-in entry with the largest `potentialSpend`, and would have to reject alternatives that differ in blocker status or following sequence. That is a larger change. I documented the limitation in  `retrieveTxToReplace()` and added `testBatchSharedSlot` for both modes, with shared sequences and shared tickets, congested and not.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849211605"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-12-08T23:28:04Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Fixed. The search for an eviction candidate now skips accounts whose last queued entry is a Batch outer or inner, and picks the next cheapest account whose last entry is a regular tx.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849283226"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T23:49:12Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Consuming one inner's sequence does not invalidate a `tfIndependent` or `tfOnlyOne` Batch. If a queued Batch has Bob and Carol inners and Bob directly applies a competing transaction, Carol's inner can still succeed, just as in the stale-inner admission cases. This unconditionally discards the outer and Carol's pending transaction too. Make removal mode-aware: retain viable non-atomic Batches and prune only unusable members; add coverage for an inner becoming stale after admission.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849492518"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T23:49:12Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "Inner entries are excluded from `byFee_`, which `processClosedLedger()` scans for expiry, but the outer entry's `lastValid` still uses only its own deadline. A `tfAllOrNothing` Batch can therefore remain queued after an inner expires and later charge the outer fee even though its inners cannot succeed. Use the earliest member deadline for an all-or-nothing Batch's queue lifetime and add a regression test.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849492584"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-08T23:49:13Z",
+     "path": "src/xrpld/app/misc/detail/TxQ.cpp",
+     "body": "After a Batch is removed, only its outer account's successor is reconsidered. For example, queue X (outer Alice, inner Bob@n) and a higher-fee Y (outer Carol, inner Bob@n+1). `accept()` skips Y, applies X, then reaches the end without revisiting the now-ready Y because Alice has no successor. This unnecessarily delays Y despite available capacity. Collect successors on all accounts whose members are removed, and reconsider the highest-fee ready unit.",
+     "url": "https://github.com/XRPLF/rippled/pull/8707#discussion_r4849492627"
+    }
+   ]
   },
   {
    "number": 8052,
@@ -290,16 +338,14 @@
    "state": "open",
    "author": "oleks-rip",
    "createdAt": "2026-08-19T16:48:52Z",
-   "updatedAt": "2026-12-07T15:17:59Z",
+   "updatedAt": "2026-12-08T23:51:31Z",
    "closedAt": null,
-   "labels": [
-    "PR: has conflicts"
-   ],
+   "labels": [],
    "comments": [
     {
      "author": "codecov[bot]",
      "date": "2026-08-19T16:51:06Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `94.92958%` with `18 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/app/misc/detail/TxQ.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL2FwcC9taXNjL2RldGFpbC9UeFEuY3Bw) | 94.9% | [18 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `96.51163%` with `12 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/app/misc/detail/TxQ.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL2FwcC9taXNjL2RldGFpbC9UeFEuY3Bw) | 96.5% | [12 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8052?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
      "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-5345276319"
     },
     {
@@ -349,6 +395,24 @@
      "date": "2026-12-07T15:17:59Z",
      "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
      "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-7486599800"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-08T16:58:51Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-7524357163"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-08T19:30:33Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-7528682893"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-08T23:24:25Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8052#issuecomment-7534543899"
     }
    ],
    "body": "## High Level Overview of Change\nBatch transactions allow to be queued.\nSome limitations:  Inner tx can't be replaced.",
@@ -357,8 +421,8 @@
    "draft": false,
    "base": "develop",
    "head": "oleks-rip:txq_sponsor",
-   "additions": 3406,
-   "deletions": 183,
+   "additions": 3390,
+   "deletions": 142,
    "changedFiles": 4,
    "commits": 1,
    "reviewComments": 138,
@@ -1665,6 +1729,222 @@
      "url": "https://github.com/XRPLF/rippled/pull/8052#discussion_r4356863004"
     }
    ]
+  },
+  {
+   "number": 8827,
+   "title": "fix: Restore the batch write limit in BatchWriter::store",
+   "url": "https://github.com/XRPLF/rippled/pull/8827",
+   "state": "open",
+   "author": "nbougalis",
+   "createdAt": "2026-12-03T17:21:33Z",
+   "updatedAt": "2026-12-08T19:05:51Z",
+   "closedAt": null,
+   "labels": [
+    "Ready to merge",
+    "Trivial"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-12-03T17:23:40Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8827?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8827#issuecomment-7386436271"
+    }
+   ],
+   "body": "PR #7086 converted the anonymous enum in nodestore/Types.h into constexpr constants. In doing so, it accidentally changed the backpressure check in BatchWriter::store from the batched write limit to the preallocation size.\n\nThis impacts callers of store(), who will now block once 256 objects land in the queue (down from the intended value of 65,536). Further downstream, the write load check in LedgerMaster::doAdvance will be true, because the largest value that getWriteLoad() returns will never exceed the threshold.\n\nThis commit restores the correct value, as it was prior to #7086.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "nbougalis:fix7086",
+   "additions": 1,
+   "deletions": 1,
+   "changedFiles": 1,
+   "commits": 1,
+   "reviewComments": 1,
+   "reviews": [
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-03T17:40:24Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues remain for the change restoring the intended NodeStore batch-write backpressure threshold.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nRestores the intended NodeStore batch-write backpressure threshold after the regression introduced in #7086.\n\n**Changes:**\n- Uses `kBatchWriteLimitSize` instead of the preallocation size, restoring the queue limit from 256 to 65,536 objects.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​nodestore/​BatchWriter.cpp` | Corrects the blocking threshold in `BatchWriter::store`. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-12-04T13:52:13Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "APPROVED",
+     "date": "2026-12-07T18:57:19Z",
+     "body": "LGTM."
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "ckeshava",
+     "date": "2026-12-07T18:57:19Z",
+     "path": "src/libxrpl/nodestore/BatchWriter.cpp",
+     "body": "nit: no test makes `store()` wait here. The nodestore tests use `DummyScheduler`, which writes each batch synchronously, so the queue never holds more than one object and this line behaves the same with either constant. That is how #7086 slipped through. A test like this (new file `src/tests/libxrpl/nodestore/BatchWriter.cpp`) would pin the limit and `getWriteLoad()`; it hangs on the commit before this fix and passes here:\n\n```cpp\n#include <xrpl/nodestore/NodeObject.h>\n#include <xrpl/nodestore/Scheduler.h>\n#include <xrpl/nodestore/Types.h>\n#include <xrpl/nodestore/detail/BatchWriter.h>\n\n#include <gtest/gtest.h>\n\n#include <cstddef>\n\nnamespace xrpl::node_store {\n\nnamespace {\n\n// Holds back the batch write so stored objects pile up in the queue.\nclass HeldScheduler : public Scheduler\n{\npublic:\n    void\n    scheduleTask(Task& task) override\n    {\n        held_ = &task;\n    }\n\n    void\n    onFetch(FetchReport const&) override\n    {\n    }\n\n    void\n    onBatchWrite(BatchWriteReport const&) override\n    {\n    }\n\n    // Runs the held write, which the BatchWriter destructor waits for.\n    void\n    runHeld()\n    {\n        held_->performScheduledTask();\n    }\n\nprivate:\n    Task* held_ = nullptr;\n};\n\nstruct NullCallback : BatchWriter::Callback\n{\n    void\n    writeBatch(Batch const&) override\n    {\n    }\n};\n\n}  // namespace\n\n// If the backpressure limit regresses, this test fails by hanging rather than\n// by reporting a failure: store() waits for a write that the held scheduler\n// never runs. A stuck BatchWriter test therefore means the limit is wrong.\nTEST(BatchWriter, StoreDoesNotBlockBelowBatchWriteLimit)\n{\n    // One more than the preallocation size, far below the write limit.\n    constexpr std::size_t kCount = kBatchWritePreallocationSize + 1;\n    static_assert(kCount < kBatchWriteLimitSize);\n\n    HeldScheduler scheduler;\n    NullCallback callback;\n    BatchWriter writer(callback, scheduler);\n\n    for (std::size_t i = 0; i < kCount; ++i)\n        writer.store(nullptr);  // Blocks forever if the limit regresses.\n\n    EXPECT_EQ(writer.getWriteLoad(), static_cast<int>(kCount));\n    scheduler.runHeld();\n}\n\n}  // namespace xrpl::node_store\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/8827#discussion_r4830480558"
+    }
+   ]
+  },
+  {
+   "number": 8281,
+   "title": "test: Cover LastLedgerSequence on Batch inner transactions",
+   "url": "https://github.com/XRPLF/rippled/pull/8281",
+   "state": "open",
+   "author": "dangell7",
+   "createdAt": "2026-09-23T22:42:02Z",
+   "updatedAt": "2026-12-07T15:20:13Z",
+   "closedAt": null,
+   "labels": [
+    "Trivial"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-09-23T22:44:02Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8281?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-5804178314"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-09T22:34:04Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-6090379669"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-04T22:59:51Z",
+     "body": "@dangell7 good to go once you update the branch",
+     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-6644340357"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-07T15:20:13Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8281#issuecomment-7486669981"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\n`inner last ledger sequence` in `Batch_test`: an inner transaction's own `LastLedgerSequence` is honoured. An inner whose value is ahead of the ledger applies; one whose value has passed fails `tefMAX_LEDGER` in preclaim, so under `tfAllOrNothing` no inner applies and under `tfIndependent` only that inner fails.\n\n## Context of Change\n\n`Transactor::checkPriorTxAndLastLedger` runs for every Batch inner in preclaim, but no test exercised `LastLedgerSequence` on an inner. Client libraries currently forbid the field on inners, and this is the behaviour they would be relaxing to.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\nN/A",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:dangell7/batch-inner-last-ledger-sequence",
+   "additions": 124,
+   "deletions": 0,
+   "changedFiles": 1,
+   "commits": 2,
+   "reviewComments": 0,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-09-23T22:42:51Z",
+     "body": "Test-only addition to Batch_test.cpp covering LastLedgerSequence handling for Batch inner transactions (ahead-of-ledger success, expired-inner failure under tfAllOrNothing, and partial failure under tfIndependent). The three scenarios are internally consistent with the described preclaim/tefMAX_LEDGER behavior, follow existing jtx/Batch test DSL conventions (submitBatch, validateClosedLedger, TestLedgerData), and the sequence/balance assertions in each block match the expected inner-application outcomes. No correctness, security, or resource issues found in the added code."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-09-23T23:00:00Z",
+     "body": "## Copilot review overview\n\n### 🟢 Approval recommended\n\nThe reviewed test coverage is complete with no unresolved blocking issues.\n\n**Review effort:** Lite  \n**Findings:** None\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nAdds Batch tests covering inner `LastLedgerSequence` behavior in atomic and independent execution modes.\n\n**Changes:**\n- Tests valid future ledger sequences.\n- Tests expired inners under `tfAllOrNothing` and `tfIndependent`.\n- Verifies resulting ledger state.\n\n| File | Description |\n|---|---|\n| `src/​test/​app/​Batch_test.cpp` | Adds inner `LastLedgerSequence` Batch test coverage. |\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-10-03T00:27:20Z",
+     "body": "Test-only addition to Batch_test.cpp introducing testInnerLastLedgerSequence, which exercises LastLedgerSequence handling for Batch inner transactions under tfAllOrNothing and tfIndependent. The three sub-cases (ahead-of-ledger success, all-or-nothing rollback on tefMAX_LEDGER, and independent partial failure) are internally consistent: fee calculations match the inner count, expected sequence deltas align with which transactions actually apply, and the validateClosedLedger expectations match the described all-or-nothing vs independent semantics. No production code is touched, consistent with the stated goal of covering existing preclaim behavior (checkPriorTxAndLastLedger) that was previously untested for Batch inners. No correctness, security, or style issues were found in the added lines."
+    },
+    {
+     "author": "dangell7",
+     "state": "COMMENTED",
+     "date": "2026-10-03T20:36:06Z",
+     "body": "Test-only change: adds testInnerLastLedgerSequence to Batch_test (src/test/app/Batch_test.cpp:5899-6020, registered at 6061), which exercises sfLastLedgerSequence on an inner Batch transaction against Transactor::checkPriorTxAndLastLedger in preclaim (src/libxrpl/tx/Transactor.cpp:781-783), reached through applyBatchTransactions (src/libxrpl/tx/apply.cpp:202-262): an inner ahead of the ledger applies, an expired one fails tefMAX_LEDGER, under tfAllOrNothing nothing applies and under tfIndependent only the expired inner fails. No source under src/libxrpl or src/xrpld changes. The one changed file matches the *_test.cpp and src/test/** exclusions in repo.yaml, so no finding was drafted and nothing is carried. The head built with the repo.yaml commands (build.log, rc 0) and ./xrpld --unittest=Batch --unittest-jobs 4 ran 50 cases, 4080 tests, 0 failures with the new case included (unittest.log), so there was no failure to check at the merge base. Toolchain note for ENGINEERING: the prebuilt protoc and grpc_cpp_plugin from conan.xrplf.org are Nix-built and request a /nix/store ELF loader this host lacks, so I ran them through /lib64/ld-linux-x86-64.so.2 via wrappers under $BUILD/toolwrap seeded into the cmake cache; nothing outside the build directory was touched and every session on this host needs the same until the host or the packages change.\n\n0 inline comment(s), 0 finding(s) in this body, 0 held."
+    },
+    {
+     "author": "mvadari",
+     "state": "APPROVED",
+     "date": "2026-11-04T22:59:06Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": []
+  },
+  {
+   "number": 8219,
+   "title": "fix: Mask secrets in batch RPC errors",
+   "url": "https://github.com/XRPLF/rippled/pull/8219",
+   "state": "open",
+   "author": "joshuahamsa",
+   "createdAt": "2026-09-13T01:47:06Z",
+   "updatedAt": "2026-12-07T15:20:05Z",
+   "closedAt": null,
+   "labels": [
+    "PR: has conflicts"
+   ],
+   "comments": [
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-09-13T01:47:16Z",
+     "body": "⚠️ This PR contains unsigned commits. To get your PR merged, please sign them. ⚠️\n\nIf only the most recent commit is unsigned, you can run:\n1. Amend the commit: `git commit --amend --no-edit -n -S`\n2. Overwrite the commit: `git push --force-with-lease`\n\nIf multiple commits are unsigned, you can run:\n1. Go into interactive rebase mode: `git rebase --interactive HEAD~<NUM_OF_COMMITS>`, where `NUM_OF_COMMITS` is the number of most recent commits that will be available to edit.\n2. Change \"pick\" to \"edit\" for the commits you need to sign, and then save and exit.\n3. For each commit, run: `git commit --amend --no-edit -n -S`\n4. Continue the rebase: `git rebase --continue`\n5. Overwrite the commit(s): `git push --force-with-lease`\n\nIf you're new to commit signing, there are different ways to set it up:\n\n<details>\n<summary><b>Sign commits with <code>gpg</code></b></summary>\n<p></p>\n\nFollow the steps below to set up commit signing with `gpg`:\n1. [Generate a GPG key](https://docs.github.com/en/authentication/managing-commit-signature-verification/generating-a-new-gpg-key)\n2. [Add the GPG key to your GitHub account](https://docs.github.com/en/authentication/managing-commit-signature-verification/adding-a-gpg-key-to-your-github-account)\n3. [Configure `git` to use your GPG key for commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key#telling-git-about-your-gpg-key)\n</details>\n\n<details>\n<summary><b>Sign commits with <code>ssh-agent</code></b></summary>\n<p></p>\n\nFollow the steps below to set up commit signing with `ssh-agent`:\n1. [Generate an SSH key and add it to `ssh-agent`](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)\n2. [Add the SSH key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account)\n3. [Configure `git` to use your SSH key for commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key#telling-git-about-your-ssh-key)\n</details>\n\n<details>\n<summary><b>Sign commits with 1Password</b></summary>\n<p></p>\n\nYou can also sign commits using 1Password, which lets you sign commits with biometrics without the signing key leaving the local 1Password process.\nSee [use 1Password to sign your commits](https://developer.1password.com/docs/ssh/git-commit-signing/).\n</details>",
+     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-5650037499"
+    },
+    {
+     "author": "codecov[bot]",
+     "date": "2026-09-13T18:03:35Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8219?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-5655069273"
+    },
+    {
+     "author": "bthomee",
+     "date": "2026-11-06T20:42:14Z",
+     "body": "@joshuahamsa I had been working on a stack of RPC-related changes over the last few months, and one of them (#8488) has the same objective as this PR.\n\nMy PR has some differences with yours:\n- One shared module `src/xrpld/rpc/detail/MaskSecrets.{h,cpp}` with `maskSecrets`, `hasSecret` and `loggable`. It replaces both inline blocks and is used at every echo site, including the eight batch paths.\n- The field list grows from four names to sixteen. The twelve new names are `admin_password`, `admin_user`, `master_key`, `master_seed`, `master_seed_hex`, `password`, `url_password`, `url_username`, `username`, `validation_key`, `validation_private_key`, `validation_seed`.\n- Masks and caps every request or reply written to the log at ten thousand characters. Sites covered: `fillHandler`, the four `transactionSign*` functions, `RPCSub`, the WebSocket receive trace, the duration line, both internal-error lines, the HTTP reply dump, and the `[rpc_startup]` command and result.\n- The slow-request duration line no longer lifts the request body to warn or error.\n- The command line client masks `request_sent`, which carries the config's `admin_password`. It logs the parsed and masked request and reply instead of the raw text.\n- The libxrpl `httpReply` trace logs the status only. The HTTPClient header trace stops at the header delimiter.\n- An unparsed WebSocket frame is answered with its size instead of its body. An unparsable `[rpc_startup]` line is reported by position and skipped.\n- Tests: a new `MaskSecrets_test.cpp` suite with eleven cases, plus seven new cases in `ServerStatus_test.cpp`.\n\nAs your PR had some nice tests, they inspired me to add a few more cases to my PR. If you don't mind, I propose that we consider my PR instead, as I think it addresses the secret masking more comprehensively. If you have time, please take a look and provide a review, which would be much appreciated!",
+     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-6695035101"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-07T15:20:05Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8219#issuecomment-7486666045"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nMask `secret`, `seed`, `seed_hex`, and `passphrase` fields when HTTP batch RPC requests are rejected before handler execution. Masking traverses nested objects and arrays so sensitive values are not echoed in error responses or debug reply logs.\n\nCloses #7461.\n\n## Context of Change\n\nThe normal RPC handler-error path masks sensitive fields before attaching request data to an error response. Eight early-error paths in HTTP batch processing instead copied the request item directly into the response, bypassing that masking.\n\nThis change applies masking only to the copied request data used by those error paths. It leaves the original request available to subsequent processing and does not sanitize successful handler output, which can legitimately contain generated wallet credentials.\n\n## API Impact\n\nThis is a non-breaking public API bug fix. The affected error responses preserve their existing structure, codes, messages, IDs, and non-sensitive request fields; only sensitive field values are replaced with `<masked>`. `API-CHANGELOG.md` documents the change.\n\n## Before / After\n\nBefore, an early failure such as an invalid `api_version`, forbidden method, overload, malformed method, malformed `ripplerpc`, or non-object batch item could echo sensitive request values verbatim.\n\nAfter, sensitive fields in the echoed request copy are masked recursively. Other batch items continue to execute normally unless the client is already over the resource limit.\n\n## Test Plan\n\n- Verified the regression tests fail against the original handler with the sensitive sentinels present.\n- Built the standard `xrpld` target in the repository's Nix CI environment with GCC 15.2.\n- Ran all automatic RPC and server suites: 51 suites, 341 cases, 78,050 assertions, zero failures.\n- Ran explicit `clang-tidy` on the changed C++ files.\n- Ran applicable pre-commit checks, including the pinned formatter, include-style checks, spelling, and Markdown formatting.\n\nDrafted by GPT 6 Astra: Light, Reviewed by GPT 6 Astra: High",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "joshuahamsa:fix/7461-batch-error-masking",
+   "additions": 234,
+   "deletions": 0,
+   "changedFiles": 4,
+   "commits": 2,
+   "reviewComments": 0,
+   "reviews": [
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-09-13T02:03:10Z",
+     "body": "### 🟢 Approval recommended\n\nNo unresolved review comments; all reviewed changes are assessed as ready.\n\n<details>\n<summary>Pull request overview</summary>\n\nFixes secret leakage in HTTP batch RPC errors by recursively masking sensitive fields.\n\n**Changes:**\n- Masks secrets in early batch-error responses.\n- Adds regression tests.\n- Documents the API fix.\n</details>\n\n<details>\n<summary>File summaries</summary>\n\n| File | Description |\n|---|---|\n| `src/xrpld/rpc/detail/ServerHandler.cpp` | Masks sensitive fields in batch errors. |\n| `src/test/server/ServerStatus_test.cpp` | Tests recursive masking and request preservation. |\n| `API-CHANGELOG.md` | Documents the bug fix. |\n</details>\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 3/3 changed files\n- **Comments generated:** 0\n- **Review effort level:** Lite\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-09-13T20:38:56Z",
+     "body": "### 🟢 Approval recommended\n\nThe secret-masking fix includes regression coverage and documentation with no unresolved blocking issues.\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 4/4 changed files\n- **Comments generated:** 0 new\n- **Review effort level:** Lite\n</details>"
+    },
+    {
+     "author": "mvadari",
+     "state": "CHANGES_REQUESTED",
+     "date": "2026-11-04T22:45:57Z",
+     "body": "This logic already exists inline in ServerHandler.cpp:560-570 and ServerHandler.cpp:974-985 - please use the same logic/helper across those locations as well, so that we don't have duplicated logic."
+    }
+   ],
+   "reviewCommentsList": []
   },
   {
    "number": 8505,
