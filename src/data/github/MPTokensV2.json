@@ -1,6 +1,6 @@
 {
  "name": "MPTokensV2",
- "fetchedAt": "2026-12-09T09:04:51.786Z",
+ "fetchedAt": "2026-12-10T09:04:55.136Z",
  "summary": {
   "status": "in development",
   "prs": 3,
@@ -9,10 +9,10 @@
   "issues": 1,
   "proposals": 0,
   "branches": [],
-  "lastActivity": "2026-12-08T17:44:21Z",
+  "lastActivity": "2026-12-09T23:48:16Z",
   "lastMerged": "2026-10-02T22:14:51Z",
   "release": "3.5.0",
-  "totalComments": 31
+  "totalComments": 35
  },
  "release": {
   "version": "3.5.0",
@@ -28,9 +28,11 @@
    "state": "open",
    "author": "tyalymov",
    "createdAt": "2026-12-07T12:37:28Z",
-   "updatedAt": "2026-12-08T17:44:21Z",
+   "updatedAt": "2026-12-09T23:48:16Z",
    "closedAt": null,
-   "labels": [],
+   "labels": [
+    "PR: has conflicts"
+   ],
    "comments": [
     {
      "author": "codecov[bot]",
@@ -43,9 +45,27 @@
      "date": "2026-12-07T13:07:39Z",
      "body": "@gregtatcam this PR handles one MPT self-payment case: a holder pays itself in one MPT, and that MPT is named in `source_currencies`. I have two questions before review:\n\n1. This PR targets `develop` and is gated on `fixCleanup3_6_0`. It changes only `Pathfinder::findPaths`. Does this case also need a 3.5.x backport, or is `develop` enough?\n2. I did not change `MPTEndpointStep`. With `MPTokensV2` enabled, `balanceHookMPT` stops the first step from spending the credit of the last step, so the strand is safe there. Do you want the step to refuse a strand that has the same holder at both ends in one MPT? Or do you want that hook applied for every amendment state? The first option also refuses arbitrage strands under `MPTokensV2`. The second changes `accountHolds` for every caller on ledgers without `MPTokensV2`. If we do either one, I prefer to do it in a separate change.",
      "url": "https://github.com/XRPLF/rippled/pull/8848#issuecomment-7482990079"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-09T18:10:01Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#issuecomment-7561089485"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-09T18:12:01Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#issuecomment-7561142244"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-09T23:48:16Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8848#issuecomment-7569718782"
     }
    ],
-   "body": "## High Level Overview of Change\n\nWith `fixCleanup3_6_0` enabled and `MPTokensV2` not enabled, `ripple_path_find` and `path_find` return no alternatives for a request where the source and destination accounts are the same and the source asset is the destination MPT.\n\nRelated: #917 covers MPT pairs with different assets on the same ledgers. The change is listed in `API-CHANGELOG.md`.\n\n## Context of Change\n\nThe strand for a holder paying itself in one MPT is holder, issuer, holder. Without `MPTokensV2` the payment engine lets the first step of that strand spend what the last step credited, so the estimate can exceed the holder's balance. The debug forward check in `MPTEndpointStep::fwdImp` then fails.\n\nNo transaction reaches this: `Payment` runs MPT through the payment engine only with `MPTokensV2`. Only path finding builds such a strand, through an explicit `source_currencies` entry. The automatic source list already leaves out the destination asset when the source and destination accounts are the same.\n\n`Pathfinder::findPaths` now stops for such a request, next to the existing check for an issuer paying itself. Both RPCs go through it.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\n## Test Plan\n\n`PathMPT_test` asks `ripple_path_find` for a holder paying itself more of an MPT than it holds, with that MPT as the source, without `MPTokensV2`, with and without a transfer fee. It expects no alternatives.",
+   "body": "## High Level Overview of Change\n\nWith `fixCleanup3_6_0` enabled and `MPTokensV2` not enabled, `ripple_path_find` and `path_find` return no alternatives for a request where the source and destination accounts are the same and the source asset is the destination MPT.\n\nThe change is listed in `API-CHANGELOG.md`.\n\n## Context of Change\n\nThe strand for a holder paying itself in one MPT is holder, issuer, holder. Without `MPTokensV2` the payment engine lets the first step of that strand spend what the last step credited, so the estimate can exceed the holder's balance. The debug forward check in `MPTEndpointStep::fwdImp` then fails.\n\nNo transaction reaches this: `Payment` runs MPT through the payment engine only with `MPTokensV2`. Only path finding builds such a strand, through an explicit `source_currencies` entry. The automatic source list already leaves out the destination asset when the source and destination accounts are the same.\n\n`Pathfinder::findPaths` now stops for such a request, next to the existing check for an issuer paying itself. Both RPCs go through it.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\n## Test Plan\n\n`PathMPT_test` asks `ripple_path_find` for a holder paying itself more of an MPT than it holds, with that MPT as the source, without `MPTokensV2`, with and without a transfer fee. It expects no alternatives.",
    "merged": false,
    "mergedAt": null,
    "draft": false,
@@ -54,7 +74,7 @@
    "additions": 71,
    "deletions": 7,
    "changedFiles": 3,
-   "commits": 1,
+   "commits": 2,
    "reviewComments": 2,
    "reviews": [
     {
@@ -74,6 +94,12 @@
      "state": "COMMENTED",
      "date": "2026-12-07T13:08:15Z",
      "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-09T18:13:04Z",
+     "body": "No issues found."
     }
    ],
    "reviewCommentsList": [

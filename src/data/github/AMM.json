@@ -1,29 +1,26 @@
 {
  "name": "AMM",
- "fetchedAt": "2026-12-09T09:01:00.828Z",
+ "fetchedAt": "2026-12-10T09:01:10.255Z",
  "summary": {
   "status": "in development",
   "prs": 12,
-  "open": 7,
-  "merged": 5,
+  "open": 8,
+  "merged": 4,
   "issues": 0,
   "proposals": 5,
   "branches": [
-   "mvadari/rearch/amm-ammHolds",
-   "mvadari/rearch/amm-ammLPHolds",
    "mvadari/rearch/amm-deleteAMMAccount",
-   "mvadari/rearch/amm-entry",
-   "mvadari/rearch/amm-getTradingFee",
    "mvadari/rearch/amm-initializeFeeAuctionVote",
    "mvadari/rearch/amm-rename-ammEntry",
    "mvadari/rearch/amm-verifyAndAdjustLPTokenBalance",
    "mvadari/rearch/mptoken-deleteAMMMPToken",
+   "tialymov/FN-255-amm_quality_overflow",
    "xrplf/amm-curves"
   ],
-  "lastActivity": "2026-12-04T16:39:10Z",
+  "lastActivity": "2026-12-10T01:29:14Z",
   "lastMerged": "2026-10-22T16:02:59Z",
   "release": "1.12.0",
-  "totalComments": 418
+  "totalComments": 406
  },
  "release": {
   "version": "1.12.0",
@@ -32,6 +29,428 @@
   "excerpt": "`AMM`"
  },
  "prs": [
+  {
+   "number": 7867,
+   "title": "fix: Preventing attacker to suppress AMM trading fees indefinitely and extract value from liquidity providers",
+   "url": "https://github.com/XRPLF/rippled/pull/7867",
+   "state": "open",
+   "author": "Kassaking7",
+   "createdAt": "2026-07-24T18:34:20Z",
+   "updatedAt": "2026-12-10T01:29:14Z",
+   "closedAt": null,
+   "labels": [
+    "PR: has conflicts"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-07-24T19:01:18Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `96.55172%` with `2 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/libxrpl/ledger/helpers/AMMHelpers.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvbGVkZ2VyL2hlbHBlcnMvQU1NSGVscGVycy5jcHA=) | 96.1% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5073471336"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-08-11T15:00:22Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5254902669"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-08-11T18:31:45Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5257255926"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-08-12T00:02:24Z",
+     "body": "### AMM full-withdrawal can zero out a live pool's trading fee\n\n**What the code does.** `updateAMMVoteSlotsAndFee` recomputes the pool fee as a holdings-weighted average of the surviving voters, then **deletes `sfTradingFee`** whenever that average comes out to 0 — the `den == 0` → `else` branch in `AMMHelpers.cpp` (~918–921).\n\n**The bug.** `den == 0` does **not** mean the pool is empty. It means *no account that currently holds a vote slot still holds LP tokens*. The voter set and the LP set can be disjoint, because a deposit into an already-live pool grants LP tokens but **no vote slot** (`AMMDeposit.cpp:541` — `initializeFeeAuctionVote` only runs when `lptAMMBalance == 0`). The withdraw call site even gates on `newLPTokenBalance != 0` (`AMMWithdraw.cpp:483`), so the code is guaranteed to be looking at a *funded* pool when it deletes the fee.\n\n**Repro.**\n1. Alice creates AMM(XRP/USD) with `TradingFee = 1000` (1%) → she is the sole voter.\n2. Bob deposits into the now-live pool → receives LP tokens, but **no** vote slot. `VoteSlots` is still `{Alice}`.\n3. Alice withdraws everything. Bob still holds LP tokens, so the pool stays alive and `updateAMMVoteSlotsAndFee` runs. Alice's slot is pruned → zero surviving voters → `den == 0` → `fee = 0` → `sfTradingFee` deleted.\n\n**Impact.** Bob's fully-funded pool now trades at **0% forever** (until someone votes or bids again). This is strictly worse than the stale-vote bug being fixed: instead of Alice's vote lingering at 1%, the fee is wiped to 0 and any trader/arbitrageur swaps against Bob's liquidity for free. It's also reachable on **existing** pools — any pool already carrying a stale vote slot (from the very bug this PR fixes) can have its fee zeroed by *anyone's* 1-drop withdrawal once the amendment activates.\n\n**Root cause.** An average over an empty voter set is undefined, but the code treats it as a genuine 0% vote and removes the fee. When no voters survive, it should **leave `sfTradingFee` unchanged** (keep the last governance-set value, let the next `AMMVote` decide) — never delete it while the pool still holds liquidity.\n\n**Related gaps.**\n- The same path writes an **empty `sfVoteSlots` array**, a ledger shape nothing else produces, which makes `amm_info` silently drop `vote_slots` for a live pool (`AMMInfo.cpp:215`).\n- `testFeeVoteWithdraw` never exercises `den == 0` (it always keeps two live voters), so the entire branch is untested.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5260295700"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-10T01:29:13Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-7571729465"
+    }
+   ],
+   "body": "## High Level Overview of Change\nAn attacker will suppress AMM trading fees indefinitely and extract value from liquidity providers: Failure to invalidate vote slots and recompute the trading fee after a full LP withdrawal will cause persistent fee manipulation losses for liquidity providers as an attacker will perform a flash deposit, vote for a reduced fee, withdraw all liquidity, and leave a stale vote that continues to control the pool fee.\n\n\n### Context of Change\n\n\n\n### API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "Kassaking7:DEFI-716",
+   "additions": 418,
+   "deletions": 43,
+   "changedFiles": 6,
+   "commits": 10,
+   "reviewComments": 23,
+   "reviews": [
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-08-11T19:30:41Z",
+     "body": ""
+    },
+    {
+     "author": "oleks-rip",
+     "state": "COMMENTED",
+     "date": "2026-08-13T15:10:34Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-08-18T16:25:42Z",
+     "body": ""
+    },
+    {
+     "author": "Kassaking7",
+     "state": "COMMENTED",
+     "date": "2026-08-19T16:25:06Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-09-01T22:03:02Z",
+     "body": "### 🔵 Needs a closer look\n\nIt changes core AMM ledger/transaction behavior in a security-sensitive area and should receive final human review despite strong targeted test coverage.\n\n<details>\n<summary>Pull request overview</summary>\n\nThis PR addresses a fee-governance vulnerability in AMM pools where vote slots could persist after a liquidity provider fully withdraws (or is clawed back), allowing stale fee votes and auction-slot ownership to linger and suppress trading fees, harming remaining liquidity providers.\n\n**Changes:**\n- Introduces `updateAMMVoteSlotsAndFee` to prune vote slots for accounts that no longer hold LP tokens, recompute the trading fee (and discounted fee), and clear the auction slot holder when appropriate.\n- Invokes this cleanup from `AMMWithdraw` and `AMMClawback` when `fixCleanup3_4_0` is enabled and the AMM remains non-empty.\n- Adds targeted AMM unit tests covering full/partial withdrawals, last-voter withdrawal with non-voting LPs remaining, auction-slot behavior after withdrawal, and clawback parity.\n</details>\n\n<details>\n<summary>File summaries</summary>\n\n| File | Description |\n| ---- | ----------- |\n| src/test/app/AMM_test.cpp | Adds regression tests for vote-slot pruning, fee recomputation, auction-slot clearing, and clawback behavior under `fixCleanup3_4_0`. |\n| src/libxrpl/tx/transactors/dex/AMMWithdraw.cpp | Calls vote/fee/auction cleanup after successful withdraw when the AMM remains non-empty and the amendment is enabled. |\n| src/libxrpl/tx/transactors/dex/AMMClawback.cpp | Mirrors the same cleanup in clawback paths that bypass `AMMWithdraw::applyGuts`. |\n| src/libxrpl/ledger/helpers/AMMHelpers.cpp | Implements `updateAMMVoteSlotsAndFee` to prune stale vote slots, recompute fees, and clear auction holder on full LP exit. |\n| include/xrpl/ledger/helpers/AMMHelpers.h | Declares and documents the new helper function and its intended semantics. |\n</details>\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 5/5 changed files\n- **Comments generated:** 0\n- **Review effort level:** Lite\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-12T18:37:56Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-12T18:52:06Z",
+     "body": ""
+    },
+    {
+     "author": "Kassaking7",
+     "state": "COMMENTED",
+     "date": "2026-10-14T14:43:41Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-14T20:45:14Z",
+     "body": ""
+    },
+    {
+     "author": "Kassaking7",
+     "state": "COMMENTED",
+     "date": "2026-10-19T11:01:56Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-19T11:21:30Z",
+     "body": "### 🟡 Changes recommended\n\nCleanup does not cover ordinary LP transfers, and the no-voter case can retain a stale suppressed fee.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [LP transfers bypass stale vote cleanup](https://github.com/XRPLF/rippled/pull/7867#discussion_r4313211863) · New\n</details>\n\n<sub>Review effort: Lite</sub>"
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-19T18:58:47Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-19T19:25:58Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-19T19:26:58Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "COMMENTED",
+     "date": "2026-10-19T19:50:44Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "ckeshava",
+     "date": "2026-08-11T19:04:41Z",
+     "path": "src/test/app/AMM_test.cpp",
+     "body": "Can you add another test that demonstrates the expected behavior in the case of partial withdrawal from `carol`? Suppose, carol withdraws 99% of her deposits from the AMM, then what is the expected behavior with respect to the Discounted-Slot and the TradingFees?",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3760906525"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-08-11T19:11:02Z",
+     "path": "src/test/app/AMM_test.cpp",
+     "body": "We need to test one more circumstance in this case: Suppose that a new account `zelda` outbids `carol`'s existing bid and ends up winning the auction slot. In this case, we need to ensure that:\n\n(1) `zelda`'s bid only needs to exceed the current auction-maximum, not `carol`'s bid because carol has withdrawn all her funds.\n\n(2) `carol` must not be re-compensated (assuming zelda outbids her within 24 hours of `carol`'s bid) due to the loss of her bid within 24 hours.\n\nPlease refer to this portion of the docs: \n\n<img width=\"822\" height=\"314\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e97f8e0d-68f7-4b38-8408-9fb68022a864\" />",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3760950268"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-08-11T19:23:55Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMWithdraw.cpp",
+     "body": "I believe this check is completely skipped in the case of AMMClawback transaction. this is because AMMClawback directly invokes the specific withdraw method like this: https://github.com/XRPLF/rippled/blob/26cc683ec143e8a5fcc6dd09c2c1fe25ac08b94c/src/libxrpl/tx/transactors/dex/AMMClawback.cpp#L226.\n\nIf this circumstance occurs due to the AMMClawback action of the Issuer, then also -- we need to ensure that the Holder does not have the preferred Auction-slot and the discounted fees.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3761036605"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-08-11T19:24:23Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMWithdraw.cpp",
+     "body": "If I have misunderstood this case, please add a test that shows that the case of AMMClawback is also handled correctly.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3761039667"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-08-11T19:30:36Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "Instead of re-writing this logic, can we refactor and make use of the existing code in AMMBid transactor? https://github.com/XRPLF/rippled/blob/26cc683ec143e8a5fcc6dd09c2c1fe25ac08b94c/src/libxrpl/tx/transactors/dex/AMMBid.cpp#L214\n\nIn my opinion, the `updateSlots` method needs to be updated to account for the present LPTokenBalance of bidder account.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3761081972"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-08-13T14:57:46Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "`    STArray updatedVoteSlots(sfVoteSlots,  ammSle->getFieldArray(sfVoteSlots).size())`",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3776456050"
+    },
+    {
+     "author": "oleks-rip",
+     "date": "2026-08-13T15:00:47Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "Number{0} - >kNumZero",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3776480342"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-08-18T16:25:42Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "The number of the new vote slots might not be identical to the existing numbers. If this suggestion is accepted, then the array will need to be resized after the processing is completed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3805981676"
+    },
+    {
+     "author": "Kassaking7",
+     "date": "2026-08-19T16:25:05Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "`updateAMMVoteSlotsAndFee` mirrors `AMMVote::applyVote (prune voters + weighted fee)`, not `AMMBid`. `updateSlot` is the bid-settlement path (new holder, expiration, burn LP) and isn’t appropriate on withdraw/clawback.\n\nAuction cleanup is narrower: if this withdrawing/clawed account is the current holder and now has 0 LP, we clear sfAccount to the zero account (same vacant path applyBid already takes when validOwner fails). We don’t change validOwner to check LP balance, because bidding burns LP and a holder can legitimately own the slot with 0 tokens.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3814815997"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-12T18:34:32Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
+     "body": "The fix amendment needs to be updated, `fixCleanup3_4_0` has already been released.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4251207355"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-12T18:52:06Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "This block is a verbatim copy of the tail of `AMMVote::applyVote` (`AMMVote.cpp:203-228`), and the loop above (L884-905) duplicates its loop body minus the own-vote branch. Factor the shared part into one helper that `applyVote` also calls, rather than a second copy to keep in sync.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4251347427"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-12T18:52:06Z",
+     "path": "src/test/app/AMM_test.cpp",
+     "body": "`sfAccount` is `SoeRequired` on the `AuctionSlot` inner object (`InnerObjectFormats.cpp:60`), so this `isFieldPresent` check can never be false. Drop it and read `slot[sfAccount]` directly.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4251347433"
+    },
+    {
+     "author": "Kassaking7",
+     "date": "2026-10-14T14:43:41Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
+     "body": "I guess we will go with 360 then",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4272284449"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-14T20:45:14Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
+     "body": "is it too late for 3_5_0 ?",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4276070475"
+    },
+    {
+     "author": "Kassaking7",
+     "date": "2026-10-19T11:01:56Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
+     "body": "For now I'm actually not too sure about that. Let me double check if we still have 350",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4313043248"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-10-19T11:21:30Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "This cleanup is only reached from `AMMWithdraw` and `AMMClawback`, so it does not maintain the stated invariant when LP tokens leave a voter through another supported path. `LPTokenTransfer_test` shows that AMM LP tokens can be transferred with a normal `Payment`; after a voter transfers its entire balance, no call here runs and its stale vote still contributes to `sfTradingFee`, leaving the same fee-manipulation issue. Invoke the cleanup from every operation that can reduce an LP balance to zero (or centralize it around LP-token balance mutations) and add a transfer regression test.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4313211863"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T18:58:47Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "^ This is a valid concern, with respect to gaming the trading fees of an AMM. In a recent fix, I have updated the behavior of the transfer of LPTokens. However, this points to a valid whitespace in the implementation -- we need to re-calculate the fees whenever the LPTokens flow out of a Liquidity Provider.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317650056"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T19:02:31Z",
+     "path": "include/xrpl/ledger/helpers/AMMHelpers.h",
+     "body": "```suggestion\n * After an LP withdrawal, LPToken-transfer or clawback, drop vote slots held by accounts that\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317686548"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T19:09:29Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "Is it possible to test this line? \n\n1. Initially the AMM does not have a discounted-trading-slot\n2. An invocation of AMMBid (with appropriate parameters) should hit this line.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317752132"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T19:18:31Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "I do not understand how we can disambiguate between these two cases. Have I missed a unit-test that demonstrates this result?\n\n1. Alice burns all her tokens to bid-and-acquire the sfAuctionSlot.\n2. Bob (another Liquidity-Provider of the AMM) performs a partial transfer/withdrawal of his LPTokens.\n3. `updatedVoteSlots` variable above considers `Alice` account to have zero LPToken-balance. Hence, her auction-slot and her preferred-fees are not taken into consideration.\n\nAm I mistaken in my inference?",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317844217"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T19:20:31Z",
+     "path": "src/libxrpl/tx/transactors/dex/AMMVote.cpp",
+     "body": "can we guard these changes behind the amendment gate? Even if there is a minor change in the transaction-processing (for example: the arithmetic precision due to modified calculations), we run the risk of a fork.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317862840"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T19:26:58Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "To be more specific, in Step-3, the expected behavior is that Alice's preferences are recorded in the `updatedVoteSlots`, instead of being discarded away due to her now-zero-LPToken-balance.",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317922683"
+    },
+    {
+     "author": "ckeshava",
+     "date": "2026-10-19T19:50:43Z",
+     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
+     "body": "Here is a test file that builds the circumstance that I have in mind:\n\n```\ndiff --git a/src/test/app/AMM_test.cpp b/src/test/app/AMM_test.cpp\n--- a/src/test/app/AMM_test.cpp\n+++ b/src/test/app/AMM_test.cpp\n@@ -2736,6 +2736,49 @@\n                 BEAST_EXPECT(carolPresent);\n             }\n         }\n+\n+        // A voter that exits by paying its LP tokens away (not through\n+        // AMMWithdraw or AMMClawback) must not keep its vote slot or its\n+        // weight in the trading fee.\n+        testAMM(\n+            [&](AMM& ammAlice, Env& env) {\n+                fund(env, gw_, {bob_}, XRP(30'000), {USD(30'000)}, Fund::Acct);\n+                ammAlice.vote(alice_, 1'000);\n+                ammAlice.deposit(carol_, XRP(10'000), USD(10'000));\n+                BEAST_EXPECT(ammAlice.expectLPTokens(carol_, IOUAmount{10'000'000}));\n+                ammAlice.vote(carol_, 100);\n+                BEAST_EXPECT(ammAlice.expectTradingFee(550));\n+\n+                // Carol moves her whole LP position to Bob, who never votes.\n+                auto const lpIssue = ammAlice.lptIssue();\n+                env.trust(STAmount{lpIssue, 20'000'000}, bob_);\n+                env.close();\n+                env(pay(carol_, bob_, STAmount{lpIssue, 10'000'000}));\n+                env.close();\n+                BEAST_EXPECT(ammAlice.expectLPTokens(carol_, IOUAmount{0}));\n+                BEAST_EXPECT(ammAlice.expectLPTokens(bob_, IOUAmount{10'000'000}));\n+\n+                auto const ammInfo = ammAlice.ammRpcInfo()[jss::amm];\n+                bool const carolPresent = hasVoter(ammInfo, carol_.human());\n+                if (env.enabled(fixCleanup3_5_0))\n+                {\n+                    // Post-fixCleanup3_5_0: Carol holds no LP tokens, so her\n+                    // 0.1% vote must not still halve the fee.\n+                    BEAST_EXPECT(ammAlice.expectTradingFee(1'000));\n+                    BEAST_EXPECT(!carolPresent);\n+                }\n+                else\n+                {\n+                    // Pre-fixCleanup3_5_0: the stale vote and the suppressed\n+                    // fee persist.\n+                    BEAST_EXPECT(ammAlice.expectTradingFee(550));\n+                    BEAST_EXPECT(carolPresent);\n+                }\n+            },\n+            std::nullopt,\n+            0,\n+            std::nullopt,\n+            {features});\n     }\n \n     void\n\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4318154050"
+    }
+   ]
+  },
+  {
+   "number": 8881,
+   "title": "refactor: Skip AMM offers whose rate is too large for a quality",
+   "url": "https://github.com/XRPLF/rippled/pull/8881",
+   "state": "open",
+   "author": "tyalymov",
+   "createdAt": "2026-12-09T15:33:24Z",
+   "updatedAt": "2026-12-09T17:04:26Z",
+   "closedAt": null,
+   "labels": [],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-12-09T15:36:42Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8881?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8881#issuecomment-7556448694"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nUnder `fixCleanup3_6_0`, `AMMLiquidity::getOffer` returns no offer when the rate of the synthetic AMM offer, input per output, is too large for the quality encoding and the offer's quality is compared: against a CLOB offer, or against other strands on a multi-path payment. A new `tryGetRate()` holds the division `getRate()` did and returns `nullopt` on overflow, which `getRate()` maps back to 0. `tryQuality()` applies it to `TAmounts`. Also under `fixCleanup3_6_0`, `flow()` rejects a strand whose realized rate is too large for a quality when a limit quality is set.\n\n## Context of Change\n\n`getRate()` returns 0 both when the quotient underflows (a rate too small to represent) and when the division overflows (a rate too large to represent), and `Quality` reads 0 as the best quality. For a pool whose spot price is outside the `STAmount` range, such as 1e18 USD against 1e-79 EUR, the synthetic AMM offer therefore compared as better than any CLOB offer, and `BookStep` used it ahead of the book.\n\nThe check runs on the amounts of the offer about to be returned. Every realized AMM offer is at or below the spot price, so one check covers the spot-price comparison, the multi-path Fibonacci offer, `changeSpotPriceQuality` and the `fixAMMv1_2` fallback. On a multi-path payment `BookStep::qualityUpperBound` ranks the AMM offer against the other strands, and the same check applies there. When a limit quality is set, `flow()` now treats a realized rate that is too large for a quality like one below the limit. `getRate()` behaves as before for all its callers.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [x] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\n## Test Plan\n\nTests are part of this PR.\n\n- `xrpl.app.AMM`, `testAMMQualityOverflow`, `testAMMQualityOverflowNoCLOB` and `testAMMQualityOverflowLimitQuality` run with and without `fixCleanup3_6_0`. They use a pool of 1e18 USD against 1e-79 EUR: next to a CLOB offer selling EUR at par; with no CLOB offer (a plain payment and two `tfLimitQuality` payments); and a `tfLimitQuality` payment with a `SendMax` of 1e17 USD, which is `tecPATH_DRY` with the amendment.\n- `xrpl.app.AMM`, `testAMMQualityOverflowMultiPath` runs only with the amendment, because without it a Debug build stops on an assertion in `composedQuality()`. It pays through a 1e20 USD / 1e-77 EUR pool with a second path through XRP.\n- gtest `STAmount.try_get_rate` covers `tryGetRate()`.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:tialymov/FN-255-amm_quality_overflow",
+   "additions": 349,
+   "deletions": 2,
+   "changedFiles": 7,
+   "commits": 10,
+   "reviewComments": 5,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-09T15:36:14Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "depthfirst-app[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-09T15:43:55Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-09T16:05:06Z",
+     "body": "### 🟡 Changes recommended\n\nSingle-path OfferCreate crossing can bypass the AMM quality guard, allowing an overflowing pool rate to trigger a Debug assertion before validation; offer-crossing protection and a regression test are needed.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/high-v2-light.png\" alt=\"High severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [OfferCreate can assert on overflowing AMM quality](https://github.com/XRPLF/rippled/pull/8881#discussion_r4859536036) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR adds amendment-gated overflow handling to AMM offer selection and payment quality checks while preserving existing `getRate()` behavior.\n\n**Changes:**\n- Add overflow-aware `tryGetRate()` and `tryQuality()` helpers.\n- Reject unrepresentable rates in selected AMM comparisons and limit-quality checks.\n- Add rate and AMM payment regression tests.\n\n| File | Description |\n| ---- | ----------- |\n| src/​tests/​libxrpl/​protocol/​STAmount.cpp | Test overflow, underflow, ordinary rates, and zero amounts. |\n| src/​test/​app/​AMM_test.cpp | Cover AMM quality overflow across payment scenarios. |\n| src/​libxrpl/​tx/​paths/​AMMLiquidity.cpp | Filter overflowing AMM offers when comparing qualities. |\n| src/​libxrpl/​protocol/​STAmount.cpp | Implement optional rate encoding while preserving legacy results. |\n| include/​xrpl/​tx/​paths/​detail/​StrandFlow.h | Reject overflowing realized rates when a quality limit applies. |\n| include/​xrpl/​protocol/​STAmount.h | Declare and document `tryGetRate()`. |\n| include/​xrpl/​protocol/​Quality.h | Add the optional `tryQuality()` helper. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "tyalymov",
+     "state": "COMMENTED",
+     "date": "2026-12-09T16:15:34Z",
+     "body": ""
+    },
+    {
+     "author": "tyalymov",
+     "state": "COMMENTED",
+     "date": "2026-12-09T16:42:29Z",
+     "body": ""
+    },
+    {
+     "author": "tyalymov",
+     "state": "COMMENTED",
+     "date": "2026-12-09T16:42:31Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-09T16:45:29Z",
+     "body": "No issues found."
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "depthfirst-app[bot]",
+     "date": "2026-12-09T15:43:55Z",
+     "path": "src/libxrpl/tx/paths/AMMLiquidity.cpp",
+     "body": "🟡 **Severity: MEDIUM**\n\nIn single-path offer crossing, `BookOfferCrossingStep::qualityThreshold` passes `std::nullopt` when `qualityThreshold_ > lobQuality` or no CLOB exists, bypassing this guard. `maxOffer` then returns `Quality{0}`, winning `BookStep::tip` and reaching `composedQuality()` via `qualityUpperBound()`, tripping `XRPL_ASSERT` in debug builds or corrupting quality values in release builds.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** Remove the `(clobQuality || ammContext_.multiPath())` guard so that the quality-overflow check applies unconditionally when `fix360Enabled` is true. Currently, single-path offer crossing without a CLOB tip (or when `qualityThreshold_ > lobQuality`) passes `std::nullopt` as `clobQuality`, bypassing this guard. The returned `Quality{0}` then reaches `composedQuality()` in `BookOfferCrossingStep::adjustQualityWithFees`, tripping the `XRPL_ASSERT(rhsRate != beast::kZero)` assertion in debug builds or corrupting quality values in release builds. By always rejecting offers whose rate overflows Quality encoding under the amendment, the problem is eliminated for all callers.\n\nChange lines 213-214 from:\n```cpp\n        if (fix360Enabled && (clobQuality || ammContext_.multiPath()) &&\n            !tryQuality(offer->amount()))\n```\nto:\n```cpp\n        if (fix360Enabled && !tryQuality(offer->amount()))\n```\n\n> **⚠️ Experimental Feature**: This code suggestion is automatically generated. Please review carefully.\n\n```suggestion\n        if (fix360Enabled && !tryQuality(offer->amount()))\n```\n\n</details>",
+     "url": "https://github.com/XRPLF/rippled/pull/8881#discussion_r4859209544"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-12-09T16:05:05Z",
+     "path": "src/libxrpl/tx/paths/AMMLiquidity.cpp",
+     "body": "Single-path OfferCreate crossing without a CLOB offer bypasses this guard, even though it also compares AMM quality. An overflowing XRP/IOU pool rate then reaches `composedQuality()` through `qualityUpperBound()` (StrandFlow.h:705–709), asserting in Debug before the realized-rate check runs. Reject overflowing qualities during offer-crossing estimation too, preserve unrestricted single-path payments, and add an OfferCreate regression test.",
+     "url": "https://github.com/XRPLF/rippled/pull/8881#discussion_r4859536036"
+    },
+    {
+     "author": "tyalymov",
+     "date": "2026-12-09T16:15:34Z",
+     "path": "src/libxrpl/tx/paths/AMMLiquidity.cpp",
+     "body": "I ran OfferCreate against a 1e18 USD / 1e-79 EUR pool in a Debug build. The cases were no CLOB offer, a very large limit, and an offer whose quality is better than the CLOB tip. Under `fixCleanup3_6_0` none of them crosses the pool or reaches the assertion in `composedQuality()`. The condition stays: without it, a single-path payment with no CLOB offer would also lose the pool, which `testAMMQualityOverflowNoCLOB` keeps on purpose.",
+     "url": "https://github.com/XRPLF/rippled/pull/8881#discussion_r4859698596"
+    },
+    {
+     "author": "tyalymov",
+     "date": "2026-12-09T16:42:29Z",
+     "path": "src/libxrpl/tx/paths/AMMLiquidity.cpp",
+     "body": "I reproduced this in a Debug build with a pool of 1e10 XRP against 1e-80 EUR: a single-path OfferCreate hits the `composedQuality()` assertion from `qualityUpperBound()`. It hits it the same way without `fixCleanup3_6_0`. With the assertion removed, the offer does not cross the pool with or without the amendment, so this PR leaves that path as is.",
+     "url": "https://github.com/XRPLF/rippled/pull/8881#discussion_r4860124110"
+    },
+    {
+     "author": "tyalymov",
+     "date": "2026-12-09T16:42:31Z",
+     "path": "src/libxrpl/tx/paths/AMMLiquidity.cpp",
+     "body": "Correction: the runs above used an IOU/IOU pool, where OfferCreate also gets a strand through XRP, so the check applies. With an XRP/IOU pool whose spot price is too large to represent, a single-path OfferCreate does reach the assertion, with or without `fixCleanup3_6_0`. Details are in the other thread on this line.",
+     "url": "https://github.com/XRPLF/rippled/pull/8881#discussion_r4860124662"
+    }
+   ]
+  },
   {
    "number": 8830,
    "title": "fix: Assert minTokens is set when AMM vote slots are full",
@@ -1038,309 +1457,6 @@
      "path": "src/libxrpl/tx/transactors/check/CheckCash.cpp",
      "body": "nit: deep frozen",
      "url": "https://github.com/XRPLF/rippled/pull/8129#discussion_r4320543156"
-    }
-   ]
-  },
-  {
-   "number": 7867,
-   "title": "fix: Preventing attacker to suppress AMM trading fees indefinitely and extract value from liquidity providers",
-   "url": "https://github.com/XRPLF/rippled/pull/7867",
-   "state": "open",
-   "author": "Kassaking7",
-   "createdAt": "2026-07-24T18:34:20Z",
-   "updatedAt": "2026-10-19T19:50:44Z",
-   "closedAt": null,
-   "labels": [],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-07-24T19:01:18Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `96.55172%` with `2 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/libxrpl/ledger/helpers/AMMHelpers.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvbGVkZ2VyL2hlbHBlcnMvQU1NSGVscGVycy5jcHA=) | 96.1% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/7867?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5073471336"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-08-11T15:00:22Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5254902669"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-08-11T18:31:45Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5257255926"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-08-12T00:02:24Z",
-     "body": "### AMM full-withdrawal can zero out a live pool's trading fee\n\n**What the code does.** `updateAMMVoteSlotsAndFee` recomputes the pool fee as a holdings-weighted average of the surviving voters, then **deletes `sfTradingFee`** whenever that average comes out to 0 — the `den == 0` → `else` branch in `AMMHelpers.cpp` (~918–921).\n\n**The bug.** `den == 0` does **not** mean the pool is empty. It means *no account that currently holds a vote slot still holds LP tokens*. The voter set and the LP set can be disjoint, because a deposit into an already-live pool grants LP tokens but **no vote slot** (`AMMDeposit.cpp:541` — `initializeFeeAuctionVote` only runs when `lptAMMBalance == 0`). The withdraw call site even gates on `newLPTokenBalance != 0` (`AMMWithdraw.cpp:483`), so the code is guaranteed to be looking at a *funded* pool when it deletes the fee.\n\n**Repro.**\n1. Alice creates AMM(XRP/USD) with `TradingFee = 1000` (1%) → she is the sole voter.\n2. Bob deposits into the now-live pool → receives LP tokens, but **no** vote slot. `VoteSlots` is still `{Alice}`.\n3. Alice withdraws everything. Bob still holds LP tokens, so the pool stays alive and `updateAMMVoteSlotsAndFee` runs. Alice's slot is pruned → zero surviving voters → `den == 0` → `fee = 0` → `sfTradingFee` deleted.\n\n**Impact.** Bob's fully-funded pool now trades at **0% forever** (until someone votes or bids again). This is strictly worse than the stale-vote bug being fixed: instead of Alice's vote lingering at 1%, the fee is wiped to 0 and any trader/arbitrageur swaps against Bob's liquidity for free. It's also reachable on **existing** pools — any pool already carrying a stale vote slot (from the very bug this PR fixes) can have its fee zeroed by *anyone's* 1-drop withdrawal once the amendment activates.\n\n**Root cause.** An average over an empty voter set is undefined, but the code treats it as a genuine 0% vote and removes the fee. When no voters survive, it should **leave `sfTradingFee` unchanged** (keep the last governance-set value, let the next `AMMVote` decide) — never delete it while the pool still holds liquidity.\n\n**Related gaps.**\n- The same path writes an **empty `sfVoteSlots` array**, a ledger shape nothing else produces, which makes `amm_info` silently drop `vote_slots` for a live pool (`AMMInfo.cpp:215`).\n- `testFeeVoteWithdraw` never exercises `den == 0` (it always keeps two live voters), so the entire branch is untested.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#issuecomment-5260295700"
-    }
-   ],
-   "body": "## High Level Overview of Change\nAn attacker will suppress AMM trading fees indefinitely and extract value from liquidity providers: Failure to invalidate vote slots and recompute the trading fee after a full LP withdrawal will cause persistent fee manipulation losses for liquidity providers as an attacker will perform a flash deposit, vote for a reduced fee, withdraw all liquidity, and leave a stale vote that continues to control the pool fee.\n\n\n### Context of Change\n\n\n\n### API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "Kassaking7:DEFI-716",
-   "additions": 418,
-   "deletions": 43,
-   "changedFiles": 6,
-   "commits": 10,
-   "reviewComments": 23,
-   "reviews": [
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-08-11T19:30:41Z",
-     "body": ""
-    },
-    {
-     "author": "oleks-rip",
-     "state": "COMMENTED",
-     "date": "2026-08-13T15:10:34Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-08-18T16:25:42Z",
-     "body": ""
-    },
-    {
-     "author": "Kassaking7",
-     "state": "COMMENTED",
-     "date": "2026-08-19T16:25:06Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-09-01T22:03:02Z",
-     "body": "### 🔵 Needs a closer look\n\nIt changes core AMM ledger/transaction behavior in a security-sensitive area and should receive final human review despite strong targeted test coverage.\n\n<details>\n<summary>Pull request overview</summary>\n\nThis PR addresses a fee-governance vulnerability in AMM pools where vote slots could persist after a liquidity provider fully withdraws (or is clawed back), allowing stale fee votes and auction-slot ownership to linger and suppress trading fees, harming remaining liquidity providers.\n\n**Changes:**\n- Introduces `updateAMMVoteSlotsAndFee` to prune vote slots for accounts that no longer hold LP tokens, recompute the trading fee (and discounted fee), and clear the auction slot holder when appropriate.\n- Invokes this cleanup from `AMMWithdraw` and `AMMClawback` when `fixCleanup3_4_0` is enabled and the AMM remains non-empty.\n- Adds targeted AMM unit tests covering full/partial withdrawals, last-voter withdrawal with non-voting LPs remaining, auction-slot behavior after withdrawal, and clawback parity.\n</details>\n\n<details>\n<summary>File summaries</summary>\n\n| File | Description |\n| ---- | ----------- |\n| src/test/app/AMM_test.cpp | Adds regression tests for vote-slot pruning, fee recomputation, auction-slot clearing, and clawback behavior under `fixCleanup3_4_0`. |\n| src/libxrpl/tx/transactors/dex/AMMWithdraw.cpp | Calls vote/fee/auction cleanup after successful withdraw when the AMM remains non-empty and the amendment is enabled. |\n| src/libxrpl/tx/transactors/dex/AMMClawback.cpp | Mirrors the same cleanup in clawback paths that bypass `AMMWithdraw::applyGuts`. |\n| src/libxrpl/ledger/helpers/AMMHelpers.cpp | Implements `updateAMMVoteSlotsAndFee` to prune stale vote slots, recompute fees, and clear auction holder on full LP exit. |\n| include/xrpl/ledger/helpers/AMMHelpers.h | Declares and documents the new helper function and its intended semantics. |\n</details>\n\n<details>\n<summary>Review details</summary>\n\n- **Files reviewed:** 5/5 changed files\n- **Comments generated:** 0\n- **Review effort level:** Lite\n</details>\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review?tool=webui#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-12T18:37:56Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-12T18:52:06Z",
-     "body": ""
-    },
-    {
-     "author": "Kassaking7",
-     "state": "COMMENTED",
-     "date": "2026-10-14T14:43:41Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-14T20:45:14Z",
-     "body": ""
-    },
-    {
-     "author": "Kassaking7",
-     "state": "COMMENTED",
-     "date": "2026-10-19T11:01:56Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-19T11:21:30Z",
-     "body": "### 🟡 Changes recommended\n\nCleanup does not cover ordinary LP transfers, and the no-voter case can retain a stale suppressed fee.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [LP transfers bypass stale vote cleanup](https://github.com/XRPLF/rippled/pull/7867#discussion_r4313211863) · New\n</details>\n\n<sub>Review effort: Lite</sub>"
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-19T18:58:47Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-19T19:25:58Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-19T19:26:58Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "COMMENTED",
-     "date": "2026-10-19T19:50:44Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "ckeshava",
-     "date": "2026-08-11T19:04:41Z",
-     "path": "src/test/app/AMM_test.cpp",
-     "body": "Can you add another test that demonstrates the expected behavior in the case of partial withdrawal from `carol`? Suppose, carol withdraws 99% of her deposits from the AMM, then what is the expected behavior with respect to the Discounted-Slot and the TradingFees?",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3760906525"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-08-11T19:11:02Z",
-     "path": "src/test/app/AMM_test.cpp",
-     "body": "We need to test one more circumstance in this case: Suppose that a new account `zelda` outbids `carol`'s existing bid and ends up winning the auction slot. In this case, we need to ensure that:\n\n(1) `zelda`'s bid only needs to exceed the current auction-maximum, not `carol`'s bid because carol has withdrawn all her funds.\n\n(2) `carol` must not be re-compensated (assuming zelda outbids her within 24 hours of `carol`'s bid) due to the loss of her bid within 24 hours.\n\nPlease refer to this portion of the docs: \n\n<img width=\"822\" height=\"314\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e97f8e0d-68f7-4b38-8408-9fb68022a864\" />",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3760950268"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-08-11T19:23:55Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMWithdraw.cpp",
-     "body": "I believe this check is completely skipped in the case of AMMClawback transaction. this is because AMMClawback directly invokes the specific withdraw method like this: https://github.com/XRPLF/rippled/blob/26cc683ec143e8a5fcc6dd09c2c1fe25ac08b94c/src/libxrpl/tx/transactors/dex/AMMClawback.cpp#L226.\n\nIf this circumstance occurs due to the AMMClawback action of the Issuer, then also -- we need to ensure that the Holder does not have the preferred Auction-slot and the discounted fees.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3761036605"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-08-11T19:24:23Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMWithdraw.cpp",
-     "body": "If I have misunderstood this case, please add a test that shows that the case of AMMClawback is also handled correctly.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3761039667"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-08-11T19:30:36Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "Instead of re-writing this logic, can we refactor and make use of the existing code in AMMBid transactor? https://github.com/XRPLF/rippled/blob/26cc683ec143e8a5fcc6dd09c2c1fe25ac08b94c/src/libxrpl/tx/transactors/dex/AMMBid.cpp#L214\n\nIn my opinion, the `updateSlots` method needs to be updated to account for the present LPTokenBalance of bidder account.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3761081972"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-08-13T14:57:46Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "`    STArray updatedVoteSlots(sfVoteSlots,  ammSle->getFieldArray(sfVoteSlots).size())`",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3776456050"
-    },
-    {
-     "author": "oleks-rip",
-     "date": "2026-08-13T15:00:47Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "Number{0} - >kNumZero",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3776480342"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-08-18T16:25:42Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "The number of the new vote slots might not be identical to the existing numbers. If this suggestion is accepted, then the array will need to be resized after the processing is completed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3805981676"
-    },
-    {
-     "author": "Kassaking7",
-     "date": "2026-08-19T16:25:05Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "`updateAMMVoteSlotsAndFee` mirrors `AMMVote::applyVote (prune voters + weighted fee)`, not `AMMBid`. `updateSlot` is the bid-settlement path (new holder, expiration, burn LP) and isn’t appropriate on withdraw/clawback.\n\nAuction cleanup is narrower: if this withdrawing/clawed account is the current holder and now has 0 LP, we clear sfAccount to the zero account (same vacant path applyBid already takes when validOwner fails). We don’t change validOwner to check LP balance, because bidding burns LP and a holder can legitimately own the slot with 0 tokens.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r3814815997"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-12T18:34:32Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
-     "body": "The fix amendment needs to be updated, `fixCleanup3_4_0` has already been released.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4251207355"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-12T18:52:06Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "This block is a verbatim copy of the tail of `AMMVote::applyVote` (`AMMVote.cpp:203-228`), and the loop above (L884-905) duplicates its loop body minus the own-vote branch. Factor the shared part into one helper that `applyVote` also calls, rather than a second copy to keep in sync.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4251347427"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-12T18:52:06Z",
-     "path": "src/test/app/AMM_test.cpp",
-     "body": "`sfAccount` is `SoeRequired` on the `AuctionSlot` inner object (`InnerObjectFormats.cpp:60`), so this `isFieldPresent` check can never be false. Drop it and read `slot[sfAccount]` directly.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4251347433"
-    },
-    {
-     "author": "Kassaking7",
-     "date": "2026-10-14T14:43:41Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
-     "body": "I guess we will go with 360 then",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4272284449"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-14T20:45:14Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
-     "body": "is it too late for 3_5_0 ?",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4276070475"
-    },
-    {
-     "author": "Kassaking7",
-     "date": "2026-10-19T11:01:56Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMClawback.cpp",
-     "body": "For now I'm actually not too sure about that. Let me double check if we still have 350",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4313043248"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-10-19T11:21:30Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "This cleanup is only reached from `AMMWithdraw` and `AMMClawback`, so it does not maintain the stated invariant when LP tokens leave a voter through another supported path. `LPTokenTransfer_test` shows that AMM LP tokens can be transferred with a normal `Payment`; after a voter transfers its entire balance, no call here runs and its stale vote still contributes to `sfTradingFee`, leaving the same fee-manipulation issue. Invoke the cleanup from every operation that can reduce an LP balance to zero (or centralize it around LP-token balance mutations) and add a transfer regression test.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4313211863"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T18:58:47Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "^ This is a valid concern, with respect to gaming the trading fees of an AMM. In a recent fix, I have updated the behavior of the transfer of LPTokens. However, this points to a valid whitespace in the implementation -- we need to re-calculate the fees whenever the LPTokens flow out of a Liquidity Provider.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317650056"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T19:02:31Z",
-     "path": "include/xrpl/ledger/helpers/AMMHelpers.h",
-     "body": "```suggestion\n * After an LP withdrawal, LPToken-transfer or clawback, drop vote slots held by accounts that\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317686548"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T19:09:29Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "Is it possible to test this line? \n\n1. Initially the AMM does not have a discounted-trading-slot\n2. An invocation of AMMBid (with appropriate parameters) should hit this line.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317752132"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T19:18:31Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "I do not understand how we can disambiguate between these two cases. Have I missed a unit-test that demonstrates this result?\n\n1. Alice burns all her tokens to bid-and-acquire the sfAuctionSlot.\n2. Bob (another Liquidity-Provider of the AMM) performs a partial transfer/withdrawal of his LPTokens.\n3. `updatedVoteSlots` variable above considers `Alice` account to have zero LPToken-balance. Hence, her auction-slot and her preferred-fees are not taken into consideration.\n\nAm I mistaken in my inference?",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317844217"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T19:20:31Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMVote.cpp",
-     "body": "can we guard these changes behind the amendment gate? Even if there is a minor change in the transaction-processing (for example: the arithmetic precision due to modified calculations), we run the risk of a fork.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317862840"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T19:26:58Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "To be more specific, in Step-3, the expected behavior is that Alice's preferences are recorded in the `updatedVoteSlots`, instead of being discarded away due to her now-zero-LPToken-balance.",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4317922683"
-    },
-    {
-     "author": "ckeshava",
-     "date": "2026-10-19T19:50:43Z",
-     "path": "src/libxrpl/ledger/helpers/AMMHelpers.cpp",
-     "body": "Here is a test file that builds the circumstance that I have in mind:\n\n```\ndiff --git a/src/test/app/AMM_test.cpp b/src/test/app/AMM_test.cpp\n--- a/src/test/app/AMM_test.cpp\n+++ b/src/test/app/AMM_test.cpp\n@@ -2736,6 +2736,49 @@\n                 BEAST_EXPECT(carolPresent);\n             }\n         }\n+\n+        // A voter that exits by paying its LP tokens away (not through\n+        // AMMWithdraw or AMMClawback) must not keep its vote slot or its\n+        // weight in the trading fee.\n+        testAMM(\n+            [&](AMM& ammAlice, Env& env) {\n+                fund(env, gw_, {bob_}, XRP(30'000), {USD(30'000)}, Fund::Acct);\n+                ammAlice.vote(alice_, 1'000);\n+                ammAlice.deposit(carol_, XRP(10'000), USD(10'000));\n+                BEAST_EXPECT(ammAlice.expectLPTokens(carol_, IOUAmount{10'000'000}));\n+                ammAlice.vote(carol_, 100);\n+                BEAST_EXPECT(ammAlice.expectTradingFee(550));\n+\n+                // Carol moves her whole LP position to Bob, who never votes.\n+                auto const lpIssue = ammAlice.lptIssue();\n+                env.trust(STAmount{lpIssue, 20'000'000}, bob_);\n+                env.close();\n+                env(pay(carol_, bob_, STAmount{lpIssue, 10'000'000}));\n+                env.close();\n+                BEAST_EXPECT(ammAlice.expectLPTokens(carol_, IOUAmount{0}));\n+                BEAST_EXPECT(ammAlice.expectLPTokens(bob_, IOUAmount{10'000'000}));\n+\n+                auto const ammInfo = ammAlice.ammRpcInfo()[jss::amm];\n+                bool const carolPresent = hasVoter(ammInfo, carol_.human());\n+                if (env.enabled(fixCleanup3_5_0))\n+                {\n+                    // Post-fixCleanup3_5_0: Carol holds no LP tokens, so her\n+                    // 0.1% vote must not still halve the fee.\n+                    BEAST_EXPECT(ammAlice.expectTradingFee(1'000));\n+                    BEAST_EXPECT(!carolPresent);\n+                }\n+                else\n+                {\n+                    // Pre-fixCleanup3_5_0: the stale vote and the suppressed\n+                    // fee persist.\n+                    BEAST_EXPECT(ammAlice.expectTradingFee(550));\n+                    BEAST_EXPECT(carolPresent);\n+                }\n+            },\n+            std::nullopt,\n+            0,\n+            std::nullopt,\n+            {features});\n     }\n \n     void\n\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7867#discussion_r4318154050"
     }
    ]
   },
@@ -2859,202 +2975,6 @@
      "url": "https://github.com/XRPLF/rippled/pull/6959#discussion_r3705353066"
     }
    ]
-  },
-  {
-   "number": 7430,
-   "title": "fix: Prevent AMM auction slots from being acquired at zero cost when trading fee is zero",
-   "url": "https://github.com/XRPLF/rippled/pull/7430",
-   "state": "closed",
-   "author": "Kassaking7",
-   "createdAt": "2026-06-08T16:41:01Z",
-   "updatedAt": "2026-08-20T19:32:18Z",
-   "closedAt": "2026-08-20T19:32:18Z",
-   "labels": [
-    "Ready to merge"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-06-08T17:10:55Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/7430?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#issuecomment-4651480547"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-09T20:37:58Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#issuecomment-4663802715"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-11T16:09:16Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#issuecomment-4682555986"
-    }
-   ],
-   "body": "## High Level Overview of Change\nWhen `sfTradingFee` is 0, `minSlotPrice = lptAMMBalance * 0 / 25 = 0`. An unowned/expired slot can be acquired for `minSlotPrice = 0`, burning zero LP tokens. While the slot provides no immediate benefit (discounted fee is also 0), if the trading fee is later voted up, the slot holder's `sfDiscountedFee` IS updated by AMMVote, so the discount tracks the new fee. However, the slot was acquired for free, meaning there was no economic cost to speculating on future fee increases. The slot holder occupies the slot for 24 hours at zero cost.\n\n\n### Context of Change\n\n\n\n### API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
-   "merged": true,
-   "mergedAt": "2026-08-20T19:32:18Z",
-   "draft": false,
-   "base": "develop",
-   "head": "Kassaking7:DEFI-666",
-   "additions": 87,
-   "deletions": 30,
-   "changedFiles": 4,
-   "commits": 9,
-   "reviewComments": 10,
-   "reviews": [
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-07-03T15:24:55Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-07-03T15:46:10Z",
-     "body": ""
-    },
-    {
-     "author": "Kassaking7",
-     "state": "COMMENTED",
-     "date": "2026-07-14T18:22:42Z",
-     "body": ""
-    },
-    {
-     "author": "PeterChen13579",
-     "state": "APPROVED",
-     "date": "2026-07-28T15:16:53Z",
-     "body": "LGTM"
-    },
-    {
-     "author": "PeterChen13579",
-     "state": "COMMENTED",
-     "date": "2026-07-28T15:21:24Z",
-     "body": ""
-    },
-    {
-     "author": "PeterChen13579",
-     "state": "COMMENTED",
-     "date": "2026-07-28T15:25:30Z",
-     "body": ""
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-04T17:53:11Z",
-     "body": ""
-    },
-    {
-     "author": "Kassaking7",
-     "state": "COMMENTED",
-     "date": "2026-08-04T18:02:34Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "COMMENTED",
-     "date": "2026-08-11T16:59:11Z",
-     "body": ""
-    },
-    {
-     "author": "Kassaking7",
-     "state": "COMMENTED",
-     "date": "2026-08-11T18:54:03Z",
-     "body": ""
-    },
-    {
-     "author": "shawnxie999",
-     "state": "APPROVED",
-     "date": "2026-08-17T18:52:56Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-08-19T15:06:42Z",
-     "body": "## Pull request overview\n\nThis pull request prevents AMM auction slots from being acquired at zero/dust cost when the pool’s trading fee is zero (a scenario that previously enabled free slot acquisition and speculative benefit if the fee later increases).\n\n**Changes:**\n- Introduces `ammAuctionMinSlotPrice(...)` helper to centralize the min-slot-price formula.\n- Updates `AMMBid` pricing to apply a non-zero floor price for zero-fee pools when `fixCleanup3_4_0` is enabled.\n- Extends/adjusts AMM and AMM-MPT unit tests to cover both pre- and post-`fixCleanup3_4_0` behaviors.\n\n### Reviewed changes\n\nCopilot reviewed 4 out of 4 changed files in this pull request and generated 1 comment.\n\n| File | Description |\n| ---- | ----------- |\n| `src/libxrpl/tx/transactors/dex/AMMBid.cpp` | Applies a floor to computed bid price in zero-fee pools under `fixCleanup3_4_0`, and uses the new min-slot-price helper. |\n| `include/xrpl/protocol/AMMCore.h` | Adds `ammAuctionMinSlotPrice` helper alongside existing AMM fee utilities. |\n| `src/test/app/AMM_test.cpp` | Adds/updates bid tests to validate floor pricing behavior under `fixCleanup3_4_0` and legacy behavior without it. |\n| `src/test/app/AMMMPT_test.cpp` | Mirrors bid test expectation updates for MPT-backed AMMs and runs coverage with/without `fixCleanup3_4_0`. |\n\n\n\n\n\n\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/skills/code-review/SKILL.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add a `code-review` agent skill</a> or configure MCP servers for context-aware, tailored reviews. <a href=\"https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review#mcp-servers-and-agent-skills\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more in the docs.</a>"
-    },
-    {
-     "author": "PeterChen13579",
-     "state": "APPROVED",
-     "date": "2026-08-20T16:24:20Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "shawnxie999",
-     "date": "2026-07-03T15:24:55Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "where did we get this forumula?",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3520762849"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-07-03T15:46:10Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "AI also proposed alternative option where we simply prohibit when the fee is 0. Is that considered?",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3520853228"
-    },
-    {
-     "author": "Kassaking7",
-     "date": "2026-07-14T18:22:42Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "it's the existing  `minSlotPrice`  formula with the trading fee replaced by the smallest representable non-zero fee.\n\nThe normal min price (line 207) is:\n`minSlotPrice = lptAMMBalance * getFee(tradingFee) / kAuctionSlotMinFeeFraction;`\nWhen  `tradingFee == 0` ,  `getFee(0) == 0` , so  `minSlotPrice == 0 ` — that's the bug (slot acquirable for free). The fix substitutes  `getFee(1)`  (per  `getFee` 's doc,  `1`  = 0.001%, the smallest non-zero fee):\n\n```\nlptAMMBalance * getFee(1) / kAuctionSlotMinFeeFraction   // == lptAMMBalance / 2,500,000\n```\nSo a zero-fee pool is priced as if it had the minimum non-zero fee. This keeps the floor consistent with the existing pricing (scales with pool size, continuous with the  fee == 1  case) instead of introducing a magic constant.\n\n\nFor simply prohibit when fee == 0, I believe prohibiting the bid would require a new tec error path and a larger behavioral break. I'm not sure if this is expected.",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3581604411"
-    },
-    {
-     "author": "PeterChen13579",
-     "date": "2026-07-28T15:21:25Z",
-     "path": "src/test/app/AMMMPT_test.cpp",
-     "body": "Just wondering why is this line change needed?",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3666823708"
-    },
-    {
-     "author": "PeterChen13579",
-     "date": "2026-07-28T15:25:30Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "Also should be `Cleanup3_4_0` now",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3666859885"
-    },
-    {
-     "author": "depthfirst-app[bot]",
-     "date": "2026-08-04T17:53:11Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "🟡 **Severity: MEDIUM**\n\nThe variable `rules` is undefined in `applyBid` scope (should be `sb.rules()` or `ctx.view().rules()`). If this somehow resolves incorrectly, the amendment gate controlling this security fix would malfunction, potentially causing consensus failures or leaving the zero-fee slot vulnerability unpatched.\nHelpful? Add 👍 / 👎\n\n<details>\n<summary>💡 Fix Suggestion</summary>\n\n**Suggestion:** Replace `rules.enabled(fixCleanup3_3_0)` with `sb.rules().enabled(fixCleanup3_3_0)` on line 265. The variable `rules` is not defined in the `applyBid` function scope. The `Sandbox& sb` parameter is available and captured by the lambda via `[&]`. This matches the pattern used in sibling files (e.g., `AMMWithdraw.cpp`, `AMMClawback.cpp`, `AMMDeposit.cpp`) which all use `sb.rules().enabled(...)`.\n\n> **⚠️ Experimental Feature**: This code suggestion is automatically generated. Please review carefully.\n\n```suggestion\n        if (sb.rules().enabled(fixCleanup3_3_0) && ammTradingFee == 0)\n```\n\n</details>",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3714937313"
-    },
-    {
-     "author": "Kassaking7",
-     "date": "2026-08-04T18:02:34Z",
-     "path": "src/test/app/AMMMPT_test.cpp",
-     "body": "This line switched from the hardcoded `tiny * 1.05` to `firstPrice * 1.05` because the fix changes what the first bid actually pays when the trading fee is zero. Before the amendment, the first bid's price was just the dust tiny amount (since minSlotPrice floors to 0 with zero fee) — hence the old hardcoded expectation. After the fix, that price is floored at minBidPrice when `fixCleanup3_4_0` is enabled, so the first price is no longer tiny. firstPrice already branches on the amendment (`cleanup340 ? minBidPrice : tiny`), so using it here keeps the re-bid assertion (\"must pay ≥1.05x the last price\") correct in both amendment states instead of only the pre-fix one.",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3714999564"
-    },
-    {
-     "author": "shawnxie999",
-     "date": "2026-08-11T16:59:11Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "Can we create a helper for this formula and replace everywhere its called?",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3760023956"
-    },
-    {
-     "author": "Kassaking7",
-     "date": "2026-08-11T18:54:03Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "created",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3760833982"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-08-19T15:06:42Z",
-     "path": "src/libxrpl/tx/transactors/dex/AMMBid.cpp",
-     "body": "The comment says the bidder pays max(bidPrice, computedPrice), but under fixCleanup3_4_0 `computedPrice` may be clamped to `effectivePrice` first. Updating the comment would avoid misleading future readers when debugging bid price selection.",
-     "url": "https://github.com/XRPLF/rippled/pull/7430#discussion_r3814198484"
-    }
-   ]
   }
  ],
  "issues": [],
@@ -3123,15 +3043,12 @@
   }
  ],
  "branches": [
-  "mvadari/rearch/amm-ammHolds",
-  "mvadari/rearch/amm-ammLPHolds",
   "mvadari/rearch/amm-deleteAMMAccount",
-  "mvadari/rearch/amm-entry",
-  "mvadari/rearch/amm-getTradingFee",
   "mvadari/rearch/amm-initializeFeeAuctionVote",
   "mvadari/rearch/amm-rename-ammEntry",
   "mvadari/rearch/amm-verifyAndAdjustLPTokenBalance",
   "mvadari/rearch/mptoken-deleteAMMMPToken",
+  "tialymov/FN-255-amm_quality_overflow",
   "xrplf/amm-curves"
  ]
 }
