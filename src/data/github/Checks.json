@@ -1,21 +1,21 @@
 {
  "name": "Checks",
- "fetchedAt": "2026-12-10T09:01:57.753Z",
+ "fetchedAt": "2026-12-11T09:02:21.654Z",
  "summary": {
   "status": "in development",
   "prs": 11,
-  "open": 4,
-  "merged": 4,
+  "open": 3,
+  "merged": 5,
   "issues": 1,
   "proposals": 1,
   "branches": [
    "a1q123456/tighten-vault-and-loan-delete-invariant-checks",
    "pratik/Add_checks_db_objects"
   ],
-  "lastActivity": "2026-12-10T06:02:49Z",
-  "lastMerged": "2026-12-10T06:02:47Z",
+  "lastActivity": "2026-12-10T19:22:22Z",
+  "lastMerged": "2026-12-10T19:15:34Z",
   "release": "0.90.0",
-  "totalComments": 252
+  "totalComments": 254
  },
  "release": {
   "version": "0.90.0",
@@ -24,6 +24,1057 @@
   "excerpt": "The `Checks` amendment, which allows users to create deferred payments that can be cancelled or cashed by their intended recipients."
  },
  "prs": [
+  {
+   "number": 7029,
+   "title": "feat: Add invariant checks to ensure only fields that are expected to be modified are modified",
+   "url": "https://github.com/XRPLF/rippled/pull/7029",
+   "state": "open",
+   "author": "mvadari",
+   "createdAt": "2026-04-27T13:02:37Z",
+   "updatedAt": "2026-12-10T19:22:22Z",
+   "closedAt": null,
+   "labels": [
+    "PR: has conflicts"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-04-27T13:26:46Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `97.77778%` with `1 line` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/libxrpl/tx/invariants/InvariantCheck.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvaW52YXJpYW50cy9JbnZhcmlhbnRDaGVjay5jcHA=) | 97.0% | [1 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4327339494"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-04-28T09:37:07Z",
+     "body": "@mvadari , since this is introducing a new failure case to a bunch of transactions, this might require a new amendment.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4334054076"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-04-28T12:29:57Z",
+     "body": "> @mvadari , since this is introducing a new failure case to a bunch of transactions, this might require a new amendment.\n\nIt's amendment-gated by the not-yet-supported/released `InvariantsV1_1`.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4335220630"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-04-29T19:39:20Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4346943466"
+    },
+    {
+     "author": "godexsoft",
+     "date": "2026-05-04T14:23:39Z",
+     "body": "We recently merged a refactor to `develop` that enables clang-tidy's `readability-identifier-naming`. Your branch now has heavy conflicts that are largely mechanical. Below is a workflow that aligns your branch's naming with develop _before_ merging, which should minimize the merge conflicts.\n\n## One-time setup\n\nIf you don't already have clang-tidy working in your env, on macOS:\n\n```bash\nbrew install llvm@21\n# Follow brew's hint to put $(brew --prefix llvm@21)/bin on PATH so run-clang-tidy is found.\n```\n\n## Workflow on your branch (before merging develop)\n\n**1. Grab the new `.clang-tidy` from develop without pulling anything else.** Sync your fork on GitHub first, then:\n\n```bash\ngit remote -v   # should show 'upstream' among others; if not:\n# git remote set-url upstream git@github.com:XRPLF/rippled.git\ngit fetch upstream\ngit checkout upstream/develop -- .clang-tidy\n```\n\n**2. Reconfigure conan/cmake so `compile_commands.json` is fresh.**\n\n**3. Apply renames for the files modified in your PR:**\n\n```bash\ngit diff --name-only $(git merge-base HEAD upstream/develop) HEAD \\\n  | grep -E '\\.(cpp|h|hpp|ipp)$' \\\n  | xargs run-clang-tidy -p build -fix -allow-no-checks\n# or -p .build, or whatever your build dir is called\n```\n\n**4. Build + test, then commit as a single dedicated commit:**\n\n```bash\ncmake --build build -j8\ngit commit -am \"refactor: Align identifier naming with develop\"\n```\n\n**5. Now merge develop:**\n\n```bash\ngit merge upstream/develop\n```\n\n## Extra\n\nRun clang-tidy once more after the merge to catch any stragglers introduced from develop's side:\n\n```bash\nrun-clang-tidy -p build -fix -allow-no-checks src tests\n# or -p .build, or whatever your build dir is called\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4371827180"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-06T15:40:51Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4389718237"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-05-06T15:44:53Z",
+     "body": "⚠️ **Review Error** — The automated review failed to complete. Please re-trigger with `/ai-review`.\n\nError: Failed to post review to GitHub after 3 attempts: Client error '422 Unprocessable Entity' for url 'https://api.github.com/repos/XRPLF/rippled/pulls/7029/reviews'\n\n*Review by Claude Opus 4.6 · Prompt: v15*",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4389747491"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-15T16:00:50Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4461315152"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-20T19:23:30Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4501852449"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-20T20:25:13Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4502359956"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-20T20:47:51Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4502510378"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-27T19:13:55Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4557863062"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-05-28T16:33:28Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4566194313"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-06-01T17:03:34Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4594761986"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-06-08T20:18:28Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4653136694"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-06-08T21:18:36Z",
+     "body": "> The `ledger_entries.macro` and `InnerObjectFormats` annotations need to be audited very carefully.\n> \n> We might not have unit-tests that are mutating some mutable fields, thus marking field that are technically mutable as immutable, would cause the invariant to fire.\n\nI did a couple of audits on this logic to ensure that it was good.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4653640359"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-06-09T10:01:04Z",
+     "body": "@mvadari given that this invariant iterates through all fields of each SLE, what are the performance implications of this PR?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4658631953"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-06-10T23:21:17Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4675618035"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-06-12T14:09:59Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4692044032"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-06-27T02:11:38Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4814687882"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-11-03T19:20:16Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-6613283798"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-10T19:22:22Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-7597688484"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nThis PR renames `NoModifiedUnmodifiableFields` to `NoModifiedImmutableFields` and makes it check all ledger entries. Each field in `ledger_entries.macro` (and each common field in `LedgerFormats.cpp`) now has an `SOEMutability` value:\n\n- `SoeMutable`: the field can change.\n- `SoeImmutable`: the field can never change.\n- `SoeImmutableSetOnce`: the field can be set once, then can never change.\n\nThe invariant uses these values to check every modified ledger entry. The old hardcoded checks stay in place.\n\nThis change is gated by `fixCleanup3_5_0`.\n\n### Context of Change\n\nImproving invariants\n\n### API Impact\n\nN/A\n\n### Performance\n\nThe template check runs on every modified ledger entry when `fixCleanup3_5_0` is enabled. A 4h load test (mixed payment load, 9000 TPM, both sides built from source, `fixCleanup3_5_0` enabled on both) compared this PR at `823221b` with `develop` at `f5ec9aa`. It showed no throughput or validator-side regression:\n\n| Metric | `develop` | This PR | Δ |\n| --- | --- | --- | --- |\n| TPM | 8959.4 | 8959.2 | 0.0% |\n| Success rate | 99.709% | 99.710% | +0.001pp |\n| Validator apply time / tx (avg) | 0.9997 ms | 0.9834 ms | −1.6% |\n| Validator apply time / tx (P99) | 1.275 ms | 1.242 ms | −2.6% |\n| Ledger close time (P80, avg) | 3955 ms | 3860 ms | −2.4% |\n| Client latency (avg) | 34.4 ms | 39.6 ms | +14.9% |\n\nClient latency was 4-8 ms higher for all transaction types, including simple XRP payments. The invariant runs during transaction apply, and validator apply time did not increase. Thus the latency difference is probably from cluster or network variance, but no `develop`-vs-`develop` control run was done to confirm this.",
+   "merged": false,
+   "mergedAt": null,
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:mvadari/constant-field-invariant",
+   "additions": 617,
+   "deletions": 368,
+   "changedFiles": 19,
+   "commits": 32,
+   "reviewComments": 55,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-04-27T13:06:41Z",
+     "body": "One annotation omitted — see inline comment.\n\n---\n*Review by ReviewBot* 🤖\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-04-27T13:10:04Z",
+     "body": "## Pull request overview\n\nThis PR generalizes the `NoModifiedUnmodifiableFields` invariant to use ledger-entry `SOTemplate` metadata (via a new `SOEConstant` annotation) so invariant enforcement can be driven by ledger format definitions instead of hardcoded per-ledger-type checks.\n\n**Changes:**\n- Add `SOEConstant` metadata to `SOElement`/`SOTemplate` and annotate ledger-entry and inner-object format fields as constant vs mutable.\n- Update `NoModifiedUnmodifiableFields` to perform a template-driven “constant fields unchanged” check (gated by `featureInvariantsV1_1` for enforcement).\n- Extend/adjust invariant unit tests to cover template-based behavior and updated failure expectations.\n\n### Reviewed changes\n\nCopilot reviewed 7 out of 7 changed files in this pull request and generated 4 comments.\n\n<details>\n<summary>Show a summary per file</summary>\n\n| File | Description |\n| ---- | ----------- |\n| src/test/app/Invariants_test.cpp | Adds new coverage for template-based constant/not-constant behavior and updates expected invariant outcomes/messages. |\n| src/libxrpl/tx/invariants/InvariantCheck.cpp | Implements the template-based constant-field invariant check alongside the legacy hardcoded path. |\n| src/libxrpl/protocol/LedgerFormats.cpp | Annotates common ledger fields (`sfLedgerIndex`, `sfLedgerEntryType`, `sfFlags`) with constant/mutable metadata. |\n| src/libxrpl/protocol/InnerObjectFormats.cpp | Adds constant/mutable annotations to inner-object format templates. |\n| include/xrpl/protocol/detail/ledger_entries.macro | Annotates ledger entry field templates with `soeCONSTANT` / `soeNOTCONSTANT`. |\n| include/xrpl/protocol/detail/features.macro | Removes an outdated comment line (no behavioral change). |\n| include/xrpl/protocol/SOTemplate.h | Introduces `SOEConstant` and extends `SOElement` constructors/accessors to carry mutability metadata. |\n</details>\n\n\n\n\n\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/instructions/*.instructions.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add Copilot custom instructions</a> for smarter, more guided reviews. <a href=\"https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn how to get started</a>."
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-04-27T13:34:18Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-04-27T13:37:07Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-04-27T13:40:42Z",
+     "body": "## Pull request overview\n\nCopilot reviewed 8 out of 8 changed files in this pull request and generated 2 comments.\n\n\n\n\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/instructions/*.instructions.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add Copilot custom instructions</a> for smarter, more guided reviews. <a href=\"https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn how to get started</a>."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-04-27T13:44:48Z",
+     "body": "Two correctness issues flagged inline: a possible incorrect `soeNOTCONSTANT` annotation on `sfAssetScale` and an unconditional `XRPL_ASSERT` that can crash production if any ledger entry omits the new `SOEConstant` parameter.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "ximinez",
+     "state": "CHANGES_REQUESTED",
+     "date": "2026-05-06T01:33:34Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-06T11:56:46Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-06T12:00:05Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-06T19:41:20Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-06T19:46:38Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-06T21:22:57Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-19T20:24:01Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-19T20:24:40Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-19T20:28:41Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-20T19:27:41Z",
+     "body": "Clean implementation — LGTM.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-20T19:27:47Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-20T20:04:24Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-20T20:42:47Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-20T20:50:48Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-20T21:05:03Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-20T21:10:43Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-20T21:20:45Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-05-21T18:55:21Z",
+     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T10:53:40Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T10:57:49Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T10:59:04Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T11:03:13Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T11:12:05Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:26:56Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:30:00Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:31:48Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:33:28Z",
+     "body": "The `ledger_entries.macro` and `InnerObjectFormats` annotations need to be audited very carefully. \n\nWe might not have unit-tests that are mutating some mutable fields, thus marking field that are technically mutable as immutable, would cause the invariant to fire."
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:37:34Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:39:17Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:39:52Z",
+     "body": ""
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:41:41Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T12:47:43Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T13:46:14Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T13:50:05Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T14:11:54Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T14:12:18Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-05-29T14:12:30Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-06-08T20:24:10Z",
+     "body": "Two undocumented behaviour changes flagged inline — both are likely intentional but should be called out in the PR description.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-06-08T21:18:02Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-06-08T21:49:16Z",
+     "body": "Solid invariant improvements — nothing to flag.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
+    },
+    {
+     "author": "Tapanito",
+     "state": "COMMENTED",
+     "date": "2026-06-09T10:04:56Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-06-12T14:12:43Z",
+     "body": "No issues.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
+    },
+    {
+     "author": "ximinez",
+     "state": "CHANGES_REQUESTED",
+     "date": "2026-06-23T00:02:29Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-06-23T17:51:56Z",
+     "body": "No issues.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "CHANGES_REQUESTED",
+     "date": "2026-11-03T19:25:23Z",
+     "body": "Found 1 blocking issue — see inline."
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-03T20:57:11Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-03T20:57:13Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-03T20:57:16Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-03T20:57:19Z",
+     "body": ""
+    },
+    {
+     "author": "mvadari",
+     "state": "COMMENTED",
+     "date": "2026-11-03T20:57:22Z",
+     "body": ""
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T21:03:17Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-11-03T21:47:29Z",
+     "body": "No issues found."
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-04-27T13:06:41Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "Missing `soeCONSTANT` on `sfSigners` — `constant_` stays `soeCONSTANTINVALID`, triggering the assert in `hasConstantFieldChanged`:\n\n```suggestion\n         {sfSigners, soeOPTIONAL, soeCONSTANT}});\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147490356"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-04-27T13:10:02Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "New includes <xrpl/protocol/InnerObjectFormats.h> and <xrpl/protocol/STArray.h> appear unused in this TU (the only references are in a comment). Either remove them to keep compile time/IWYU clean, or actually use them as part of the intended recursion logic.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511805"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-04-27T13:10:03Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "The comment says this check “Recurses into STObject and STArray fields using InnerObjectFormats”, but the implementation does not recurse (it only compares top-level fields). Please either implement the recursion or update the comment to avoid misleading future maintainers.\n```suggestion\n// have been modified between before and after by comparing the template's\n// top-level fields only. This check does not recurse into nested STObject\n// or STArray contents for non-constant parent fields.\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511846"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-04-27T13:10:03Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "`bad` triggers a `j.fatal()` log even when `featureInvariantsV1_1` is disabled (`useTemplate == false`). That means nodes/tests can emit “Invariant failed” messages for behavior that is intentionally not enforced yet (and can also double-log when `badOld` is true). Consider skipping the template-based check entirely when the feature is disabled, or lowering/annotating the log level/message for the non-enforced path.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511889"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-04-27T13:10:03Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "`SOElement::constant_` defaults to `soeCONSTANTINVALID`, but the new invariant logic asserts that no template element has `soeCONSTANTINVALID`. If the intent is that the new SOEConstant parameter is optional, consider making the default explicit (e.g., default to `soeCONSTANT`), or handling `soeCONSTANTINVALID` deterministically (and gating assertions behind the feature) to avoid debug-vs-release behavioral differences.\n```suggestion\n    SOEConstant constant_ = soeCONSTANT;\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511928"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-04-27T13:34:18Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "This is intentional, to ensure that each one is set. This class is also used by other types of objects, like transactions, where this doesn't matter.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147664584"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-04-27T13:40:41Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "`hasConstantFieldChanged`’s header comment says it checks “constant (or unannotated)” fields and recurses into STObject/STArray via InnerObjectFormats, but the implementation neither recurses nor handles unannotated fields in Release builds (the `XRPL_ASSERT` compiles out and `soeCONSTANTINVALID` is silently treated like “not constant”). This makes the invariant’s behavior dependent on build type and can allow missed violations if any template element lacks a constant annotation. Consider either (1) treating `soeCONSTANTINVALID` as a defined policy (e.g., default to constant or not-constant) in non-assert logic, or (2) hard-failing/logging at runtime when a ledger-entry template element is missing a constant annotation, and update the comment accordingly.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147705918"
+    },
+    {
+     "author": "Copilot",
+     "date": "2026-04-27T13:40:42Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "`SOElement::constant_` defaults to `soeCONSTANTINVALID`, but several constructors still allow creating elements without providing a constant policy. Since the new invariant logic expects `constant()` to be meaningful, leaving this as “invalid” risks either debug-only asserts or Release builds silently skipping checks for those fields. Consider making the default explicit (e.g., default to `soeNOTCONSTANT`/`soeCONSTANT`) or restricting/removing the non-constant constructors for templates where `constant()` is consumed, so missing annotations can’t slip through.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147705978"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-04-27T13:44:48Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "`XRPL_ASSERT` hard-crashes if any `SOElement` lacks the `SOEConstant` parameter (default is `soeCONSTANTINVALID`). This runs unconditionally — a new ledger type added without the annotation will crash production. Consider a non-fatal fallback (e.g. treat as `soeNOTCONSTANT`) or a compile-time check instead.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147733534"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-05-06T01:11:26Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "This is friggin' brilliant. Two thoughts:\n1. Is `soeCONSTANTINVALID` really necessary? Could we have fields default to `soeCONSTANT` and simplify the macro file?\n\t* It might visually stand out more in code reviews as well if only \"non constant\" fields were tagged.\n\t* Since the field is only meaningful for ledger entries in invariants, there wouldn't be any harm having other fields (e.g. transactions) be marked as constant. \n\t* Defaulting to constant instead of non-constant would make it blindingly obvious if someone forgets to annotate a new object because no modifying transaction will succeed.\n3. Naming is Hard, but what do you think of renaming `soeNOTCONSTANT` to `soeVARIABLE` or `soeMUTABLE` or something like that? Two reasons I think it's worth it:\n\t1. Don't tell me what you aren't, tell me what you are.\n\t2. It would also be visually more distinct when reading and reviewing code, especially if you don't take the first suggestion.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192439155"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-05-06T01:21:22Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Can they, though? I would think that if an object is created without field `X` being set, it should stay unset forever. And the other way around, too.\n\nAre there any cases where we expect a constant optional field to be set or cleared? If so, maybe we need another option - `soeCONSTANTVALUE` or something. Depending on how deep this goes, maybe `soeCONSTANTVALUESETTABLE`, `soeCONSTANTVALUECLEARABLE`, `soeCONSTANTVALUEONLY`.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192466240"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-05-06T01:24:41Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Would it be possible to have a mutable parent field holding constant subfields?\n\nSpecifically, I'm thinking of SignerList.SignerEntries, which is mutable, but the SignerEntry inner object can't let the `Account` field change. That seems to require recursion. (Sorry.)",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192476681"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-05-06T01:29:06Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "I think it would be safe to skip over the old method entirely if `enforce` is true. Then you could add a comment here explicitly stating that the old method can be removed when `featureInvariantsV1_1` is retired?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192486485"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-05-06T01:32:10Z",
+     "path": "src/test/app/Invariants_test.cpp",
+     "body": "Why is the second result changing to `tef` here and below? That should only happen if the invariant fails after the view is reset, which should wipe out the bad change made here. Right?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192492754"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-06T11:56:46Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "Ditto from me, though, it could be argued that having fields mutable my default, and made explicitly modifiable is more `C++`-like. I.e. a variable is mutable, unless a const qualifier is added.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3195208437"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-06T12:00:05Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "We have just this use-case in the SAV: https://github.com/XRPLF/rippled/pull/7077. Where a field is either set at creation or it is not, it can never be modified in any other way.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3195227513"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-06T19:41:20Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "I explored that at first but it got complicated quickly, so I left it out for now (we can revisit later)",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3197005901"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-19T20:24:01Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "This is intentional",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3269394242"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-19T20:24:40Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "Edited - renamed to `Mutable`/`Immutable`, and default is now `SoeImmutable`",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3269397752"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-19T20:28:41Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Should I ignore whether or not the field is optional, then, and just always assume? I've made that change for now",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3269420610"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-20T19:27:47Z",
+     "path": "src/test/app/Invariants_test.cpp",
+     "body": "The honest answer is they were failing and I didn't know why. I can investigate a little more.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3276609284"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-20T20:04:23Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "I added an `SoeImmutableSetOnce` field (e.g. `sfFirstNFTokenSequence`)",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3276826020"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-20T21:05:03Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Good call, done",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3277168381"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-20T21:10:42Z",
+     "path": "src/test/app/Invariants_test.cpp",
+     "body": "From Codex:\n\n> The invariant test helper calls `checkInvariants()` twice on the same dirty view, without doing the reset that production `Transactor::operator()` does after a `tecINVARIANT_FAILED`.\n> \n> So in real transaction flow:\n> \n> 1. Full tx effects fail invariants -> `tecINVARIANT_FAILED`.\n> 2. View is reset to fee-claim-only.\n> 3. Invariants are checked again.\n> 4. Only if the reset view still fails do we escalate to `tefINVARIANT_FAILED`.\n> \n> In the test helper, the bad mutation is still present on the second call, so a second invariant failure becomes `tefINVARIANT_FAILED`. That’s intentional-ish as coverage for escalation, but it is not a faithful simulation of reset behavior.\n> \n> The actual bug was separate: the new template-based immutable-field check detected violations, but the old hardcoded fallback overwrote that result for many ledger types. We fixed that by making the template path exclusive when `fixConstantInvariant` is enabled; the old hardcoded path only runs pre-amendment.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3277199498"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T10:53:41Z",
+     "path": "include/xrpl/protocol/detail/features.macro",
+     "body": "Unrelated to your PR, but it gnaws at me. This is not a fix (nothing is broken, we're adding a new way to enforce immutability). This is also not a feature (we're adding new invariants).\n\nThough, on second thought, is it really not a feature?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323837236"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T10:57:49Z",
+     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
+     "body": "Since the default is `soeMutable` do we need to explicitly state a field name as such?\n\nI.e. could we not instead just write:\n\n` {sfPreviousTxnID,        SoeRequired}`?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323862207"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T10:59:04Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "This is great, fail loud and hard if the setup is invalid!",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323869047"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T11:03:13Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "Reading this method name, I'd expect to get a bool value.\n\nWhat about something like `getConstQualifier` ? \n\nOr alternatively having two accessors:\n\n\n```\nbool isConstant()\nbool isConstantSetOnce()\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323887269"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T11:12:05Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "nit: Since we added the `Immutable` properties, perhaps this can be renamed to `NoModifiedImmutableFields` ?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323926417"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T12:26:57Z",
+     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
+     "body": "In `OracleSet` transaction, `sfProvder` is a mutable field. It should be mutable here too.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324298067"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T12:30:00Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "Hmm, my LLM, flagged this as an error. \n\n```\n  NFTokens are write-once objects: once minted, the URI cannot change. This should be SoeImmutable. Same \"currently harmless due to missing recursion\" caveat applies, but the annotation is wrong.\n```\n\n@mvadari could you double check please?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324313482"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T12:31:48Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "Inner-object annotations in InnerObjectFormats.cpp are not enforced and may mislead\n\n  The PR annotates all inner-object fields (e.g., sfAuctionSlot, sfVoteEntry, sfXChainClaimAttestationCollectionElement) with SoeImmutable/SoeMutable, but hasConstantFieldChanged has an explicit // TODO(future): recurse into STObject and STArray fields comment. The annotations are currently decorative, but several of them are semantically wrong\n  (e.g., sfAuctionSlot.sfExpiration, sfAuctionSlot.sfDiscountedFee, sfVoteEntry.sfTradingFee are all SoeImmutable but change when votes are updated). Either:\n  - Defer annotating inner objects until recursion is implemented, or\n  - Add a prominent block comment in InnerObjectFormats.cpp that these annotations are not currently enforced and will need re-review before enabling recursion.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324323639"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T12:37:34Z",
+     "path": "include/xrpl/protocol/detail/features.macro",
+     "body": "I'm not opposed to adding it as a feature amendment, but yeah it's in a bit of a gray area. I think it could be arguably a fix amendment since this is technically a defense-in-depth improvement, and there's no actual feature here.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324352260"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T12:39:17Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "I'll remove them.\n\nIt's honestly a little confusing to determine when an inner field is mutable or not, because if the whole entry in the list is removed, then the entry itself was not mutated. (this is where the trickiness in the implementation came and why I pulled it out for now)",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324361984"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T12:39:52Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "Don't forget about Dynamic NFTs 😉",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324365049"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-05-29T12:41:41Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "That doesn't answer my question, is it or is it not mutable?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324374357"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T12:47:43Z",
+     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
+     "body": "I think it's cleaner to read/reason about this file when mutability is also explicitly stated",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324405381"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T13:46:14Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "They are mutable via the Dynamic NFT amendment, which is live.\n\nBut also, this is a moot point, since I'm rolling back the inner object format mutabilities.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324725035"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T13:50:05Z",
+     "path": "include/xrpl/protocol/SOTemplate.h",
+     "body": "I renamed to `mutability`.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324746745"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T14:11:54Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Seems reasonable, done",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324877275"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T14:12:18Z",
+     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
+     "body": "It's `soeOptional` in `OracleSet` because it's only set on create, not update: https://github.com/XRPLF/rippled/blob/develop/src/libxrpl/tx/transactors/oracle/OracleSet.cpp#L286",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324879801"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-05-29T14:12:30Z",
+     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
+     "body": "Done",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324881033"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-06-08T20:24:11Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "First-time enforcement of `sfLoanSequence` immutability in the fallback path — worth a note. The old `sfSequence` check was dead code since `ltLOAN` has no such field, so `sfLoanSequence` was never actually enforced here before this PR.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3376122992"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-06-08T21:18:02Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "@Tapanito thoughts?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3376422658"
+    },
+    {
+     "author": "Tapanito",
+     "date": "2026-06-09T10:04:56Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Good catch!",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3379730289"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-06-22T23:39:48Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "What do you think about creating these as `std::optional`? So you don't need the separate `*Present` flags?\n\n```\n// It'll probably be easier with a helper\nauto getField = [](STObject const& obj, auto const& sf)\n\t-> std::optional<STBase const*>\n{\n\tauto const* field = obj.peekAfPField(sf);\n\tif (field == nullptr || field->getSType() == STI_NOTPRESENT)\n\t\treturn std::nullopt;\n\treturn field;\n};\n\nauto const bField = getField(before, sf);\nauto const aField = getField(after, sf);\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456108306"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-06-22T23:41:49Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Any examples, or is this future-proofing?",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456114035"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-06-22T23:44:50Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Suggestion: Add a comment\n```\n// If the template was used, the field-by-field check is redundant, so skip it.\ncontinue;\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456125672"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-06-22T23:53:26Z",
+     "path": "src/test/app/Invariants_test.cpp",
+     "body": "You could initialize `oracleKeylet` with bogus values\n```\nKeylet oracleKeylet{ltAny, beast::kZero};\n```\n(Edit: Because I was confused at first, and having a clearly bogus value will avoid that.)",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456151692"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "date": "2026-11-03T19:25:23Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "LedgerStateFix exemption broken: enforce uses useTemplate instead of checkTemplate. Use checkTemplate:\n\n```suggestion\n        bool const enforce = checkTemplate || view.rules().enabled(featureLendingProtocol);\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4459441292"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-03T20:57:10Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Went with a small helper that returns `nullptr` for an absent field, since the pointer can already be null.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460347246"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-03T20:57:13Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Yes: the `BookExchangeRate` fix rewrites `sfExchangeRate` on a `DirectoryNode`, and that field is `SoeImmutable`.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460347683"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-03T20:57:16Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "No longer applies after the develop merge. Develop added Loan, LoanBroker and Vault flag checks to the old path that the template can't express, so the template check now runs alongside the old path instead of replacing it.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460348143"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-03T20:57:19Z",
+     "path": "src/test/app/Invariants_test.cpp",
+     "body": "Done.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460348662"
+    },
+    {
+     "author": "mvadari",
+     "date": "2026-11-03T20:57:22Z",
+     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
+     "body": "Done.",
+     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460349158"
+    }
+   ]
+  },
+  {
+   "number": 8543,
+   "title": "chore: Fix less frequent clang-tidy v23 checks",
+   "url": "https://github.com/XRPLF/rippled/pull/8543",
+   "state": "closed",
+   "author": "mathbunnyru",
+   "createdAt": "2026-10-09T11:57:19Z",
+   "updatedAt": "2026-12-10T19:15:34Z",
+   "closedAt": "2026-12-10T19:15:34Z",
+   "labels": [
+    "Ready to merge",
+    "Clang-tidy"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-10-09T11:59:57Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `81.72414%` with `53 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/overlay/detail/ConnectAttempt.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0Nvbm5lY3RBdHRlbXB0LmNwcA==) | 0.0% | [12 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/PeerImp.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL1BlZXJJbXAuY3Bw) | 12.5% | [7 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/shamap/SHAMapSync.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2hhbWFwL1NIQU1hcFN5bmMuY3Bw) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/Handshake.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0hhbmRzaGFrZS5jcHA=) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/detail/ServerHandler.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9kZXRhaWwvU2VydmVySGFuZGxlci5jcHA=) | 33.3% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/invariants/NFTInvariant.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvaW52YXJpYW50cy9ORlRJbnZhcmlhbnQuY3Bw) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/transactors/system/Batch.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvdHJhbnNhY3RvcnMvc3lzdGVtL0JhdGNoLmNwcA==) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/handlers/subscribe/Unsubscribe.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9oYW5kbGVycy9zdWJzY3JpYmUvVW5zdWJzY3JpYmUuY3Bw) | 40.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/conditions/Condition.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvY29uZGl0aW9ucy9Db25kaXRpb24uY3Bw) | 33.3% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/server/JSONRPCUtil.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2VydmVyL0pTT05SUENVdGlsLmNwcA==) | 0.0% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| ... and [8 more](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree-more&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6080429304"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-09T17:01:22Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6085489263"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-09T21:45:51Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6089787111"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T13:04:45Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6124845023"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-10-12T18:28:25Z",
+     "body": "Let's hold off on these large \"chore\" PRs with high potential to introduce conflicts for now.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130193665"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T18:49:56Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130543180"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T20:07:22Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6131752243"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T20:51:11Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6132392057"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-14T15:28:24Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6171931853"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-16T20:50:17Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6224440633"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-19T16:57:49Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6272583180"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-07T16:18:33Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-7488412632"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\n7 checks are not worth fixing separately, so they are combined here.\n\n\n\n## Context of Change\n\n\n\n## API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
+   "merged": true,
+   "mergedAt": "2026-12-10T19:15:34Z",
+   "draft": false,
+   "base": "develop",
+   "head": "mathbunnyru:clang_tidy_23_small_checks",
+   "additions": 528,
+   "deletions": 709,
+   "changedFiles": 78,
+   "commits": 22,
+   "reviewComments": 0,
+   "reviews": [
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-09T12:20:03Z",
+     "body": "### 🔵 Needs a closer look\n\nIt touches numerous consensus-critical transaction, ledger, and networking paths, warranting final human and CI validation despite being primarily mechanical.\n\n**0 open findings**\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR enables seven additional clang-tidy checks and updates affected code across RPC, overlay, ledger, transaction, consensus, and test components without intended behavioral changes.\n\n**Changes:**\n- Flattens redundant nested conditions and trivial switches.\n- Adopts structured bindings and `std::string_view` where appropriate.\n- Adds targeted suppressions where existing types or control flow are intentional.\n\n| File | Description |\n| ---- | ----------- |\n| `.clang-tidy` | Enables seven additional checks. |\n| `include/​xrpl/​basics/​StringUtilities.h` | Documents intentional compile-time throw. |\n| `include/​xrpl/​nodestore/​detail/​codec.h` | Replaces a trivial codec switch. |\n| `include/​xrpl/​peerfinder/​detail/​Logic.h` | Suppresses unsuitable string-view conversion. |\n| `include/​xrpl/​shamap/​detail/​TaggedPointer.ipp` | Documents intentional branch structure. |\n| `src/​libxrpl/​basics/​Log.cpp` | Preserves required string return type. |\n| `src/​libxrpl/​basics/​Number.cpp` | Flattens cusp-rounding logic. |\n| `src/​libxrpl/​conditions/​Condition.cpp` | Simplifies condition-type validation. |\n| `src/​libxrpl/​consensus/​Consensus.cpp` | Combines consensus timing conditions. |\n| `src/​libxrpl/​ledger/​ApplyView.cpp` | Flattens empty-directory cleanup. |\n| `src/​libxrpl/​ledger/​BookDirs.cpp` | Flattens directory initialization validation. |\n| `src/​libxrpl/​ledger/​View.cpp` | Simplifies deposit authorization flow. |\n| `src/​libxrpl/​ledger/​helpers/​CredentialHelpers.cpp` | Flattens deposit-preauthorization checks. |\n| `src/​libxrpl/​ledger/​helpers/​NFTokenHelpers.cpp` | Simplifies NFT offer validation. |\n| `src/​libxrpl/​ledger/​helpers/​SponsorHelpers.cpp` | Replaces a trivial ledger-type switch. |\n| `src/​libxrpl/​ledger/​helpers/​TokenHelpers.cpp` | Flattens MPT overflow validation. |\n| `src/​libxrpl/​peerfinder/​SlotImp.cpp` | Combines recent-peer update conditions. |\n| `src/​libxrpl/​protocol/​STParsedJSON.cpp` | Combines currency parsing fallbacks. |\n| `src/​libxrpl/​protocol/​STTx.cpp` | Flattens unsupported MPT detection. |\n| `src/​libxrpl/​server/​JSONRPCUtil.cpp` | Handles the switch default explicitly. |\n| `src/​libxrpl/​shamap/​SHAMapSync.cpp` | Flattens leaf visitation control flow. |\n| `src/​libxrpl/​tx/​Transactor.cpp` | Simplifies sponsor-flag validation. |\n| `src/​libxrpl/​tx/​invariants/​InvariantCheck.cpp` | Uses structured binding for entry pairs. |\n| `src/​libxrpl/​tx/​invariants/​MPTInvariant.cpp` | Flattens confidential-token invariants. |\n| `src/​libxrpl/​tx/​invariants/​NFTInvariant.cpp` | Flattens burn-count validation. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountDelete.cpp` | Simplifies authorization and sponsor checks. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountSet.cpp` | Flattens account-flag validation. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMClawback.cpp` | Combines clawback permission conditions. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMWithdraw.cpp` | Documents intentional tuple unpacking. |\n| `src/​libxrpl/​tx/​transactors/​escrow/​EscrowCreate.cpp` | Flattens amendment validation. |\n| `src/​libxrpl/​tx/​transactors/​lending/​LoanBrokerDelete.cpp` | Simplifies frozen-asset checks. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenAcceptOffer.cpp` | Flattens offer and reserve validation. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenMint.cpp` | Combines reserve conditions. |\n| `src/​libxrpl/​tx/​transactors/​payment/​DepositPreauth.cpp` | Flattens credential preauthorization lookup. |\n| `src/​libxrpl/​tx/​transactors/​payment/​Payment.cpp` | Combines account-creation reserve checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies batch flag and sequence checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Change.cpp` | Flattens negative-UNL validation. |\n| `src/​libxrpl/​tx/​transactors/​token/​MPTokenIssuanceSet.cpp` | Simplifies mutation and immutable-flag checks. |\n| `src/​libxrpl/​tx/​transactors/​token/​TrustSet.cpp` | Combines deep-freeze validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultCreate.cpp` | Flattens pseudo-account validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultDeposit.cpp` | Combines deposit sanity conditions. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultWithdraw.cpp` | Flattens phase validation. |\n| `src/​test/​app/​LedgerReplay_test.cpp` | Simplifies task-status comparison. |\n| `src/​test/​app/​NFToken_test.cpp` | Combines dependent test assertions. |\n| `src/​test/​app/​PathMPT_test.cpp` | Uses structured binding for path results. |\n| `src/​test/​app/​Path_test.cpp` | Uses structured bindings for path results. |\n| `src/​test/​app/​ValidatorList_test.cpp` | Uses structured binding for key pairs. |\n| `src/​test/​app/​lending/​LoanTestBase.h` | Simplifies adjustment logic and returns string views. |\n| `src/​test/​beast/​aged_associative_container_test.cpp` | Returns static labels as string views. |\n| `src/​test/​overlay/​reduce_relay_test.cpp` | Uses an inherited type declaration directly. |\n| `src/​test/​rpc/​LedgerEntry_test.cpp` | Preserves required string return type. |\n| `src/​test/​rpc/​Version_test.cpp` | Flattens error-response validation. |\n| `src/​tests/​libxrpl/​basics/​Number.cpp` | Replaces trivial switches and flattens test logic. |\n| `src/​tests/​libxrpl/​basics/​scope.cpp` | Throws standard exceptions in scope tests. |\n| `src/​tests/​libxrpl/​csf/​Peer.h` | Returns a static label as `string_view`. |\n| `src/​xrpld/​app/​ledger/​detail/​InboundLedger.cpp` | Simplifies local-map and completion handling. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerDeltaAcquire.cpp` | Replaces a trivial reason switch. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerMaster.cpp` | Combines ledger-tracking conditions. |\n| `src/​xrpld/​app/​misc/​NetworkOPs.cpp` | Flattens dispatch, mode, and history logic. |\n| `src/​xrpld/​app/​misc/​SHAMapStoreImp.cpp` | Combines periodic health checks. |\n| `src/​xrpld/​app/​misc/​detail/​DeliverMax.cpp` | Flattens payment amount conversion. |\n| `src/​xrpld/​app/​rdb/​backend/​detail/​SQLiteDatabase.cpp` | Simplifies validated-ledger persistence. |\n| `src/​xrpld/​core/​detail/​Config.cpp` | Flattens validator-file validation. |\n| `src/​xrpld/​overlay/​detail/​ConnectAttempt.cpp` | Simplifies redirect response parsing. |\n| `src/​xrpld/​overlay/​detail/​Handshake.cpp` | Combines remote-IP validation. |\n| `src/​xrpld/​overlay/​detail/​Message.cpp` | Documents intentional switch exhaustiveness. |\n| `src/​xrpld/​overlay/​detail/​OverlayImpl.cpp` | Combines peer lookup conditions. |\n| `src/​xrpld/​overlay/​detail/​PeerImp.cpp` | Flattens protocol request validation. |\n| `src/​xrpld/​overlay/​detail/​ProtocolMessage.h` | Preserves required string return type. |\n| `src/​xrpld/​rpc/​detail/​RPCCall.cpp` | Simplifies JSON-RPC and binary parsing. |\n| `src/​xrpld/​rpc/​detail/​RPCHandler.cpp` | Flattens command consistency validation. |\n| `src/​xrpld/​rpc/​detail/​ServerHandler.cpp` | Combines HTTP error-status conditions. |\n| `src/​xrpld/​rpc/​detail/​TransactionSign.cpp` | Flattens signing-mode validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountObjects.cpp` | Flattens NFT marker validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountTx.cpp` | Combines incompatible ledger arguments. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​Feature.cpp` | Flattens feature parameter validation. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​ServerDefinitions.cpp` | Combines hash validation conditions. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Subscribe.cpp` | Flattens subscription reservation handling. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Unsubscribe.cpp` | Flattens reversed-book unsubscription. |\n</details>\n\n🧠 **Review effort:** Ba"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-09T12:40:22Z",
+     "body": "### 🔵 Needs a closer look\n\nIts broad reach across consensus-critical transaction, ledger, networking, and RPC paths warrants final human and CI validation.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-10-09T13:03:54Z",
+     "body": ":rage2:"
+    },
+    {
+     "author": "a1q123456",
+     "state": "APPROVED",
+     "date": "2026-10-12T11:34:36Z",
+     "body": ""
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-10-12T16:28:33Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-12T21:02:25Z",
+     "body": "### 🔵 Needs a closer look\n\nIt touches 79 files including consensus and transaction-processing paths, warranting final human validation despite intended semantic equivalence.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-16T21:00:43Z",
+     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in the behavior-preserving cleanup; builds and tests were not run.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-17T10:59:58Z",
+     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in these mechanical cleanups; builds and tests were not run.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-12-10T16:12:27Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": []
+  },
   {
    "number": 8889,
    "title": "docs: Say that repeated preclaim checks in doApply are unreachable",
@@ -308,155 +1359,6 @@
      "url": "https://github.com/XRPLF/rippled/pull/6141#discussion_r4167628945"
     }
    ]
-  },
-  {
-   "number": 8543,
-   "title": "chore: Fix less frequent clang-tidy v23 checks",
-   "url": "https://github.com/XRPLF/rippled/pull/8543",
-   "state": "open",
-   "author": "mathbunnyru",
-   "createdAt": "2026-10-09T11:57:19Z",
-   "updatedAt": "2026-12-07T16:49:34Z",
-   "closedAt": null,
-   "labels": [
-    "Clang-tidy"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-10-09T11:59:57Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `81.72414%` with `53 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/overlay/detail/ConnectAttempt.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0Nvbm5lY3RBdHRlbXB0LmNwcA==) | 0.0% | [12 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/PeerImp.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL1BlZXJJbXAuY3Bw) | 12.5% | [7 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/shamap/SHAMapSync.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2hhbWFwL1NIQU1hcFN5bmMuY3Bw) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/Handshake.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0hhbmRzaGFrZS5jcHA=) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/detail/ServerHandler.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9kZXRhaWwvU2VydmVySGFuZGxlci5jcHA=) | 33.3% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/invariants/NFTInvariant.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvaW52YXJpYW50cy9ORlRJbnZhcmlhbnQuY3Bw) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/transactors/system/Batch.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvdHJhbnNhY3RvcnMvc3lzdGVtL0JhdGNoLmNwcA==) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/handlers/subscribe/Unsubscribe.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9oYW5kbGVycy9zdWJzY3JpYmUvVW5zdWJzY3JpYmUuY3Bw) | 40.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/conditions/Condition.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvY29uZGl0aW9ucy9Db25kaXRpb24uY3Bw) | 33.3% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/server/JSONRPCUtil.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2VydmVyL0pTT05SUENVdGlsLmNwcA==) | 0.0% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| ... and [8 more](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree-more&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6080429304"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-09T17:01:22Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6085489263"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-09T21:45:51Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6089787111"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T13:04:45Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6124845023"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-10-12T18:28:25Z",
-     "body": "Let's hold off on these large \"chore\" PRs with high potential to introduce conflicts for now.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130193665"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T18:49:56Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130543180"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T20:07:22Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6131752243"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T20:51:11Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6132392057"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-14T15:28:24Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6171931853"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-16T20:50:17Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6224440633"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-19T16:57:49Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6272583180"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-12-07T16:18:33Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-7488412632"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\n7 checks are not worth fixing separately, so they are combined here.\n\n\n\n## Context of Change\n\n\n\n## API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "mathbunnyru:clang_tidy_23_small_checks",
-   "additions": 528,
-   "deletions": 709,
-   "changedFiles": 78,
-   "commits": 21,
-   "reviewComments": 0,
-   "reviews": [
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-09T12:20:03Z",
-     "body": "### 🔵 Needs a closer look\n\nIt touches numerous consensus-critical transaction, ledger, and networking paths, warranting final human and CI validation despite being primarily mechanical.\n\n**0 open findings**\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR enables seven additional clang-tidy checks and updates affected code across RPC, overlay, ledger, transaction, consensus, and test components without intended behavioral changes.\n\n**Changes:**\n- Flattens redundant nested conditions and trivial switches.\n- Adopts structured bindings and `std::string_view` where appropriate.\n- Adds targeted suppressions where existing types or control flow are intentional.\n\n| File | Description |\n| ---- | ----------- |\n| `.clang-tidy` | Enables seven additional checks. |\n| `include/​xrpl/​basics/​StringUtilities.h` | Documents intentional compile-time throw. |\n| `include/​xrpl/​nodestore/​detail/​codec.h` | Replaces a trivial codec switch. |\n| `include/​xrpl/​peerfinder/​detail/​Logic.h` | Suppresses unsuitable string-view conversion. |\n| `include/​xrpl/​shamap/​detail/​TaggedPointer.ipp` | Documents intentional branch structure. |\n| `src/​libxrpl/​basics/​Log.cpp` | Preserves required string return type. |\n| `src/​libxrpl/​basics/​Number.cpp` | Flattens cusp-rounding logic. |\n| `src/​libxrpl/​conditions/​Condition.cpp` | Simplifies condition-type validation. |\n| `src/​libxrpl/​consensus/​Consensus.cpp` | Combines consensus timing conditions. |\n| `src/​libxrpl/​ledger/​ApplyView.cpp` | Flattens empty-directory cleanup. |\n| `src/​libxrpl/​ledger/​BookDirs.cpp` | Flattens directory initialization validation. |\n| `src/​libxrpl/​ledger/​View.cpp` | Simplifies deposit authorization flow. |\n| `src/​libxrpl/​ledger/​helpers/​CredentialHelpers.cpp` | Flattens deposit-preauthorization checks. |\n| `src/​libxrpl/​ledger/​helpers/​NFTokenHelpers.cpp` | Simplifies NFT offer validation. |\n| `src/​libxrpl/​ledger/​helpers/​SponsorHelpers.cpp` | Replaces a trivial ledger-type switch. |\n| `src/​libxrpl/​ledger/​helpers/​TokenHelpers.cpp` | Flattens MPT overflow validation. |\n| `src/​libxrpl/​peerfinder/​SlotImp.cpp` | Combines recent-peer update conditions. |\n| `src/​libxrpl/​protocol/​STParsedJSON.cpp` | Combines currency parsing fallbacks. |\n| `src/​libxrpl/​protocol/​STTx.cpp` | Flattens unsupported MPT detection. |\n| `src/​libxrpl/​server/​JSONRPCUtil.cpp` | Handles the switch default explicitly. |\n| `src/​libxrpl/​shamap/​SHAMapSync.cpp` | Flattens leaf visitation control flow. |\n| `src/​libxrpl/​tx/​Transactor.cpp` | Simplifies sponsor-flag validation. |\n| `src/​libxrpl/​tx/​invariants/​InvariantCheck.cpp` | Uses structured binding for entry pairs. |\n| `src/​libxrpl/​tx/​invariants/​MPTInvariant.cpp` | Flattens confidential-token invariants. |\n| `src/​libxrpl/​tx/​invariants/​NFTInvariant.cpp` | Flattens burn-count validation. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountDelete.cpp` | Simplifies authorization and sponsor checks. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountSet.cpp` | Flattens account-flag validation. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMClawback.cpp` | Combines clawback permission conditions. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMWithdraw.cpp` | Documents intentional tuple unpacking. |\n| `src/​libxrpl/​tx/​transactors/​escrow/​EscrowCreate.cpp` | Flattens amendment validation. |\n| `src/​libxrpl/​tx/​transactors/​lending/​LoanBrokerDelete.cpp` | Simplifies frozen-asset checks. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenAcceptOffer.cpp` | Flattens offer and reserve validation. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenMint.cpp` | Combines reserve conditions. |\n| `src/​libxrpl/​tx/​transactors/​payment/​DepositPreauth.cpp` | Flattens credential preauthorization lookup. |\n| `src/​libxrpl/​tx/​transactors/​payment/​Payment.cpp` | Combines account-creation reserve checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies batch flag and sequence checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Change.cpp` | Flattens negative-UNL validation. |\n| `src/​libxrpl/​tx/​transactors/​token/​MPTokenIssuanceSet.cpp` | Simplifies mutation and immutable-flag checks. |\n| `src/​libxrpl/​tx/​transactors/​token/​TrustSet.cpp` | Combines deep-freeze validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultCreate.cpp` | Flattens pseudo-account validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultDeposit.cpp` | Combines deposit sanity conditions. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultWithdraw.cpp` | Flattens phase validation. |\n| `src/​test/​app/​LedgerReplay_test.cpp` | Simplifies task-status comparison. |\n| `src/​test/​app/​NFToken_test.cpp` | Combines dependent test assertions. |\n| `src/​test/​app/​PathMPT_test.cpp` | Uses structured binding for path results. |\n| `src/​test/​app/​Path_test.cpp` | Uses structured bindings for path results. |\n| `src/​test/​app/​ValidatorList_test.cpp` | Uses structured binding for key pairs. |\n| `src/​test/​app/​lending/​LoanTestBase.h` | Simplifies adjustment logic and returns string views. |\n| `src/​test/​beast/​aged_associative_container_test.cpp` | Returns static labels as string views. |\n| `src/​test/​overlay/​reduce_relay_test.cpp` | Uses an inherited type declaration directly. |\n| `src/​test/​rpc/​LedgerEntry_test.cpp` | Preserves required string return type. |\n| `src/​test/​rpc/​Version_test.cpp` | Flattens error-response validation. |\n| `src/​tests/​libxrpl/​basics/​Number.cpp` | Replaces trivial switches and flattens test logic. |\n| `src/​tests/​libxrpl/​basics/​scope.cpp` | Throws standard exceptions in scope tests. |\n| `src/​tests/​libxrpl/​csf/​Peer.h` | Returns a static label as `string_view`. |\n| `src/​xrpld/​app/​ledger/​detail/​InboundLedger.cpp` | Simplifies local-map and completion handling. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerDeltaAcquire.cpp` | Replaces a trivial reason switch. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerMaster.cpp` | Combines ledger-tracking conditions. |\n| `src/​xrpld/​app/​misc/​NetworkOPs.cpp` | Flattens dispatch, mode, and history logic. |\n| `src/​xrpld/​app/​misc/​SHAMapStoreImp.cpp` | Combines periodic health checks. |\n| `src/​xrpld/​app/​misc/​detail/​DeliverMax.cpp` | Flattens payment amount conversion. |\n| `src/​xrpld/​app/​rdb/​backend/​detail/​SQLiteDatabase.cpp` | Simplifies validated-ledger persistence. |\n| `src/​xrpld/​core/​detail/​Config.cpp` | Flattens validator-file validation. |\n| `src/​xrpld/​overlay/​detail/​ConnectAttempt.cpp` | Simplifies redirect response parsing. |\n| `src/​xrpld/​overlay/​detail/​Handshake.cpp` | Combines remote-IP validation. |\n| `src/​xrpld/​overlay/​detail/​Message.cpp` | Documents intentional switch exhaustiveness. |\n| `src/​xrpld/​overlay/​detail/​OverlayImpl.cpp` | Combines peer lookup conditions. |\n| `src/​xrpld/​overlay/​detail/​PeerImp.cpp` | Flattens protocol request validation. |\n| `src/​xrpld/​overlay/​detail/​ProtocolMessage.h` | Preserves required string return type. |\n| `src/​xrpld/​rpc/​detail/​RPCCall.cpp` | Simplifies JSON-RPC and binary parsing. |\n| `src/​xrpld/​rpc/​detail/​RPCHandler.cpp` | Flattens command consistency validation. |\n| `src/​xrpld/​rpc/​detail/​ServerHandler.cpp` | Combines HTTP error-status conditions. |\n| `src/​xrpld/​rpc/​detail/​TransactionSign.cpp` | Flattens signing-mode validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountObjects.cpp` | Flattens NFT marker validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountTx.cpp` | Combines incompatible ledger arguments. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​Feature.cpp` | Flattens feature parameter validation. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​ServerDefinitions.cpp` | Combines hash validation conditions. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Subscribe.cpp` | Flattens subscription reservation handling. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Unsubscribe.cpp` | Flattens reversed-book unsubscription. |\n</details>\n\n🧠 **Review effort:** Ba"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-09T12:40:22Z",
-     "body": "### 🔵 Needs a closer look\n\nIts broad reach across consensus-critical transaction, ledger, networking, and RPC paths warrants final human and CI validation.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-10-09T13:03:54Z",
-     "body": ":rage2:"
-    },
-    {
-     "author": "a1q123456",
-     "state": "APPROVED",
-     "date": "2026-10-12T11:34:36Z",
-     "body": ""
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-10-12T16:28:33Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-12T21:02:25Z",
-     "body": "### 🔵 Needs a closer look\n\nIt touches 79 files including consensus and transaction-processing paths, warranting final human validation despite intended semantic equivalence.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-16T21:00:43Z",
-     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in the behavior-preserving cleanup; builds and tests were not run.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-17T10:59:58Z",
-     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in these mechanical cleanups; builds and tests were not run.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
-    }
-   ],
-   "reviewCommentsList": []
   },
   {
    "number": 8743,
@@ -919,893 +1821,6 @@
      "path": "src/xrpld/rpc/handlers/account/GatewayBalances.cpp",
      "body": "Line is indented with a tab character, which breaks the file’s consistent 4-space indentation and introduces mixed whitespace.",
      "url": "https://github.com/XRPLF/rippled/pull/7722#discussion_r3914639979"
-    }
-   ]
-  },
-  {
-   "number": 7029,
-   "title": "feat: Add invariant checks to ensure only fields that are expected to be modified are modified",
-   "url": "https://github.com/XRPLF/rippled/pull/7029",
-   "state": "open",
-   "author": "mvadari",
-   "createdAt": "2026-04-27T13:02:37Z",
-   "updatedAt": "2026-11-04T03:32:59Z",
-   "closedAt": null,
-   "labels": [],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-04-27T13:26:46Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `97.77778%` with `1 line` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/libxrpl/tx/invariants/InvariantCheck.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvaW52YXJpYW50cy9JbnZhcmlhbnRDaGVjay5jcHA=) | 97.0% | [1 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/7029?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4327339494"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-04-28T09:37:07Z",
-     "body": "@mvadari , since this is introducing a new failure case to a bunch of transactions, this might require a new amendment.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4334054076"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-04-28T12:29:57Z",
-     "body": "> @mvadari , since this is introducing a new failure case to a bunch of transactions, this might require a new amendment.\n\nIt's amendment-gated by the not-yet-supported/released `InvariantsV1_1`.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4335220630"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-04-29T19:39:20Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4346943466"
-    },
-    {
-     "author": "godexsoft",
-     "date": "2026-05-04T14:23:39Z",
-     "body": "We recently merged a refactor to `develop` that enables clang-tidy's `readability-identifier-naming`. Your branch now has heavy conflicts that are largely mechanical. Below is a workflow that aligns your branch's naming with develop _before_ merging, which should minimize the merge conflicts.\n\n## One-time setup\n\nIf you don't already have clang-tidy working in your env, on macOS:\n\n```bash\nbrew install llvm@21\n# Follow brew's hint to put $(brew --prefix llvm@21)/bin on PATH so run-clang-tidy is found.\n```\n\n## Workflow on your branch (before merging develop)\n\n**1. Grab the new `.clang-tidy` from develop without pulling anything else.** Sync your fork on GitHub first, then:\n\n```bash\ngit remote -v   # should show 'upstream' among others; if not:\n# git remote set-url upstream git@github.com:XRPLF/rippled.git\ngit fetch upstream\ngit checkout upstream/develop -- .clang-tidy\n```\n\n**2. Reconfigure conan/cmake so `compile_commands.json` is fresh.**\n\n**3. Apply renames for the files modified in your PR:**\n\n```bash\ngit diff --name-only $(git merge-base HEAD upstream/develop) HEAD \\\n  | grep -E '\\.(cpp|h|hpp|ipp)$' \\\n  | xargs run-clang-tidy -p build -fix -allow-no-checks\n# or -p .build, or whatever your build dir is called\n```\n\n**4. Build + test, then commit as a single dedicated commit:**\n\n```bash\ncmake --build build -j8\ngit commit -am \"refactor: Align identifier naming with develop\"\n```\n\n**5. Now merge develop:**\n\n```bash\ngit merge upstream/develop\n```\n\n## Extra\n\nRun clang-tidy once more after the merge to catch any stragglers introduced from develop's side:\n\n```bash\nrun-clang-tidy -p build -fix -allow-no-checks src tests\n# or -p .build, or whatever your build dir is called\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4371827180"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-06T15:40:51Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4389718237"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "date": "2026-05-06T15:44:53Z",
-     "body": "⚠️ **Review Error** — The automated review failed to complete. Please re-trigger with `/ai-review`.\n\nError: Failed to post review to GitHub after 3 attempts: Client error '422 Unprocessable Entity' for url 'https://api.github.com/repos/XRPLF/rippled/pulls/7029/reviews'\n\n*Review by Claude Opus 4.6 · Prompt: v15*",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4389747491"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-15T16:00:50Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4461315152"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-20T19:23:30Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4501852449"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-20T20:25:13Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4502359956"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-20T20:47:51Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4502510378"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-27T19:13:55Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4557863062"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-05-28T16:33:28Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4566194313"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-01T17:03:34Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4594761986"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-08T20:18:28Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4653136694"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-06-08T21:18:36Z",
-     "body": "> The `ledger_entries.macro` and `InnerObjectFormats` annotations need to be audited very carefully.\n> \n> We might not have unit-tests that are mutating some mutable fields, thus marking field that are technically mutable as immutable, would cause the invariant to fire.\n\nI did a couple of audits on this logic to ensure that it was good.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4653640359"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-06-09T10:01:04Z",
-     "body": "@mvadari given that this invariant iterates through all fields of each SLE, what are the performance implications of this PR?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4658631953"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-10T23:21:17Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4675618035"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-12T14:09:59Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4692044032"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-06-27T02:11:38Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-4814687882"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-11-03T19:20:16Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#issuecomment-6613283798"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nThis PR renames `NoModifiedUnmodifiableFields` to `NoModifiedImmutableFields` and makes it check all ledger entries. Each field in `ledger_entries.macro` (and each common field in `LedgerFormats.cpp`) now has an `SOEMutability` value:\n\n- `SoeMutable`: the field can change.\n- `SoeImmutable`: the field can never change.\n- `SoeImmutableSetOnce`: the field can be set once, then can never change.\n\nThe invariant uses these values to check every modified ledger entry. The old hardcoded checks stay in place.\n\nThis change is gated by `fixCleanup3_5_0`.\n\n### Context of Change\n\nImproving invariants\n\n### API Impact\n\nN/A\n\n### Performance\n\nThe template check runs on every modified ledger entry when `fixCleanup3_5_0` is enabled. A 4h load test (mixed payment load, 9000 TPM, both sides built from source, `fixCleanup3_5_0` enabled on both) compared this PR at `823221b` with `develop` at `f5ec9aa`. It showed no throughput or validator-side regression:\n\n| Metric | `develop` | This PR | Δ |\n| --- | --- | --- | --- |\n| TPM | 8959.4 | 8959.2 | 0.0% |\n| Success rate | 99.709% | 99.710% | +0.001pp |\n| Validator apply time / tx (avg) | 0.9997 ms | 0.9834 ms | −1.6% |\n| Validator apply time / tx (P99) | 1.275 ms | 1.242 ms | −2.6% |\n| Ledger close time (P80, avg) | 3955 ms | 3860 ms | −2.4% |\n| Client latency (avg) | 34.4 ms | 39.6 ms | +14.9% |\n\nClient latency was 4-8 ms higher for all transaction types, including simple XRP payments. The invariant runs during transaction apply, and validator apply time did not increase. Thus the latency difference is probably from cluster or network variance, but no `develop`-vs-`develop` control run was done to confirm this.",
-   "merged": false,
-   "mergedAt": null,
-   "draft": false,
-   "base": "develop",
-   "head": "XRPLF:mvadari/constant-field-invariant",
-   "additions": 617,
-   "deletions": 368,
-   "changedFiles": 19,
-   "commits": 32,
-   "reviewComments": 55,
-   "reviews": [
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-04-27T13:06:41Z",
-     "body": "One annotation omitted — see inline comment.\n\n---\n*Review by ReviewBot* 🤖\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-04-27T13:10:04Z",
-     "body": "## Pull request overview\n\nThis PR generalizes the `NoModifiedUnmodifiableFields` invariant to use ledger-entry `SOTemplate` metadata (via a new `SOEConstant` annotation) so invariant enforcement can be driven by ledger format definitions instead of hardcoded per-ledger-type checks.\n\n**Changes:**\n- Add `SOEConstant` metadata to `SOElement`/`SOTemplate` and annotate ledger-entry and inner-object format fields as constant vs mutable.\n- Update `NoModifiedUnmodifiableFields` to perform a template-driven “constant fields unchanged” check (gated by `featureInvariantsV1_1` for enforcement).\n- Extend/adjust invariant unit tests to cover template-based behavior and updated failure expectations.\n\n### Reviewed changes\n\nCopilot reviewed 7 out of 7 changed files in this pull request and generated 4 comments.\n\n<details>\n<summary>Show a summary per file</summary>\n\n| File | Description |\n| ---- | ----------- |\n| src/test/app/Invariants_test.cpp | Adds new coverage for template-based constant/not-constant behavior and updates expected invariant outcomes/messages. |\n| src/libxrpl/tx/invariants/InvariantCheck.cpp | Implements the template-based constant-field invariant check alongside the legacy hardcoded path. |\n| src/libxrpl/protocol/LedgerFormats.cpp | Annotates common ledger fields (`sfLedgerIndex`, `sfLedgerEntryType`, `sfFlags`) with constant/mutable metadata. |\n| src/libxrpl/protocol/InnerObjectFormats.cpp | Adds constant/mutable annotations to inner-object format templates. |\n| include/xrpl/protocol/detail/ledger_entries.macro | Annotates ledger entry field templates with `soeCONSTANT` / `soeNOTCONSTANT`. |\n| include/xrpl/protocol/detail/features.macro | Removes an outdated comment line (no behavioral change). |\n| include/xrpl/protocol/SOTemplate.h | Introduces `SOEConstant` and extends `SOElement` constructors/accessors to carry mutability metadata. |\n</details>\n\n\n\n\n\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/instructions/*.instructions.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add Copilot custom instructions</a> for smarter, more guided reviews. <a href=\"https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn how to get started</a>."
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-04-27T13:34:18Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-04-27T13:37:07Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-04-27T13:40:42Z",
-     "body": "## Pull request overview\n\nCopilot reviewed 8 out of 8 changed files in this pull request and generated 2 comments.\n\n\n\n\n\n---\n\n💡 <a href=\"/XRPLF/rippled/new/develop?filename=.github/instructions/*.instructions.md\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Add Copilot custom instructions</a> for smarter, more guided reviews. <a href=\"https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot\" class=\"Link--inTextBlock\" target=\"_blank\" rel=\"noopener noreferrer\">Learn how to get started</a>."
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-04-27T13:44:48Z",
-     "body": "Two correctness issues flagged inline: a possible incorrect `soeNOTCONSTANT` annotation on `sfAssetScale` and an unconditional `XRPL_ASSERT` that can crash production if any ledger entry omits the new `SOEConstant` parameter.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "ximinez",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-05-06T01:33:34Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-06T11:56:46Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-06T12:00:05Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-06T19:41:20Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-06T19:46:38Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-06T21:22:57Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-19T20:24:01Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-19T20:24:40Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-19T20:28:41Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-20T19:27:41Z",
-     "body": "Clean implementation — LGTM.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-20T19:27:47Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-20T20:04:24Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-20T20:42:47Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-20T20:50:48Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-20T21:05:03Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-20T21:10:43Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-20T21:20:45Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-05-21T18:55:21Z",
-     "body": "No issues.\n\n*Review by Claude Opus 4.6* · Prompt: V15"
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T10:53:40Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T10:57:49Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T10:59:04Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T11:03:13Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T11:12:05Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:26:56Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:30:00Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:31:48Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:33:28Z",
-     "body": "The `ledger_entries.macro` and `InnerObjectFormats` annotations need to be audited very carefully. \n\nWe might not have unit-tests that are mutating some mutable fields, thus marking field that are technically mutable as immutable, would cause the invariant to fire."
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:37:34Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:39:17Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:39:52Z",
-     "body": ""
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:41:41Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T12:47:43Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T13:46:14Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T13:50:05Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T14:11:54Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T14:12:18Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-05-29T14:12:30Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-06-08T20:24:10Z",
-     "body": "Two undocumented behaviour changes flagged inline — both are likely intentional but should be called out in the PR description.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-06-08T21:18:02Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-06-08T21:49:16Z",
-     "body": "Solid invariant improvements — nothing to flag.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
-    },
-    {
-     "author": "Tapanito",
-     "state": "COMMENTED",
-     "date": "2026-06-09T10:04:56Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-06-12T14:12:43Z",
-     "body": "No issues.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
-    },
-    {
-     "author": "ximinez",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-06-23T00:02:29Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-06-23T17:51:56Z",
-     "body": "No issues.\n\n*Review by Claude Sonnet 4.6* · Prompt: V15"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "CHANGES_REQUESTED",
-     "date": "2026-11-03T19:25:23Z",
-     "body": "Found 1 blocking issue — see inline."
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-03T20:57:11Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-03T20:57:13Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-03T20:57:16Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-03T20:57:19Z",
-     "body": ""
-    },
-    {
-     "author": "mvadari",
-     "state": "COMMENTED",
-     "date": "2026-11-03T20:57:22Z",
-     "body": ""
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-03T21:03:17Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-11-03T21:47:29Z",
-     "body": "No issues found."
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "date": "2026-04-27T13:06:41Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "Missing `soeCONSTANT` on `sfSigners` — `constant_` stays `soeCONSTANTINVALID`, triggering the assert in `hasConstantFieldChanged`:\n\n```suggestion\n         {sfSigners, soeOPTIONAL, soeCONSTANT}});\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147490356"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-04-27T13:10:02Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "New includes <xrpl/protocol/InnerObjectFormats.h> and <xrpl/protocol/STArray.h> appear unused in this TU (the only references are in a comment). Either remove them to keep compile time/IWYU clean, or actually use them as part of the intended recursion logic.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511805"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-04-27T13:10:03Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "The comment says this check “Recurses into STObject and STArray fields using InnerObjectFormats”, but the implementation does not recurse (it only compares top-level fields). Please either implement the recursion or update the comment to avoid misleading future maintainers.\n```suggestion\n// have been modified between before and after by comparing the template's\n// top-level fields only. This check does not recurse into nested STObject\n// or STArray contents for non-constant parent fields.\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511846"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-04-27T13:10:03Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "`bad` triggers a `j.fatal()` log even when `featureInvariantsV1_1` is disabled (`useTemplate == false`). That means nodes/tests can emit “Invariant failed” messages for behavior that is intentionally not enforced yet (and can also double-log when `badOld` is true). Consider skipping the template-based check entirely when the feature is disabled, or lowering/annotating the log level/message for the non-enforced path.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511889"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-04-27T13:10:03Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "`SOElement::constant_` defaults to `soeCONSTANTINVALID`, but the new invariant logic asserts that no template element has `soeCONSTANTINVALID`. If the intent is that the new SOEConstant parameter is optional, consider making the default explicit (e.g., default to `soeCONSTANT`), or handling `soeCONSTANTINVALID` deterministically (and gating assertions behind the feature) to avoid debug-vs-release behavioral differences.\n```suggestion\n    SOEConstant constant_ = soeCONSTANT;\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147511928"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-04-27T13:34:18Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "This is intentional, to ensure that each one is set. This class is also used by other types of objects, like transactions, where this doesn't matter.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147664584"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-04-27T13:40:41Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "`hasConstantFieldChanged`’s header comment says it checks “constant (or unannotated)” fields and recurses into STObject/STArray via InnerObjectFormats, but the implementation neither recurses nor handles unannotated fields in Release builds (the `XRPL_ASSERT` compiles out and `soeCONSTANTINVALID` is silently treated like “not constant”). This makes the invariant’s behavior dependent on build type and can allow missed violations if any template element lacks a constant annotation. Consider either (1) treating `soeCONSTANTINVALID` as a defined policy (e.g., default to constant or not-constant) in non-assert logic, or (2) hard-failing/logging at runtime when a ledger-entry template element is missing a constant annotation, and update the comment accordingly.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147705918"
-    },
-    {
-     "author": "Copilot",
-     "date": "2026-04-27T13:40:42Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "`SOElement::constant_` defaults to `soeCONSTANTINVALID`, but several constructors still allow creating elements without providing a constant policy. Since the new invariant logic expects `constant()` to be meaningful, leaving this as “invalid” risks either debug-only asserts or Release builds silently skipping checks for those fields. Consider making the default explicit (e.g., default to `soeNOTCONSTANT`/`soeCONSTANT`) or restricting/removing the non-constant constructors for templates where `constant()` is consumed, so missing annotations can’t slip through.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147705978"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "date": "2026-04-27T13:44:48Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "`XRPL_ASSERT` hard-crashes if any `SOElement` lacks the `SOEConstant` parameter (default is `soeCONSTANTINVALID`). This runs unconditionally — a new ledger type added without the annotation will crash production. Consider a non-fatal fallback (e.g. treat as `soeNOTCONSTANT`) or a compile-time check instead.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3147733534"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-05-06T01:11:26Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "This is friggin' brilliant. Two thoughts:\n1. Is `soeCONSTANTINVALID` really necessary? Could we have fields default to `soeCONSTANT` and simplify the macro file?\n\t* It might visually stand out more in code reviews as well if only \"non constant\" fields were tagged.\n\t* Since the field is only meaningful for ledger entries in invariants, there wouldn't be any harm having other fields (e.g. transactions) be marked as constant. \n\t* Defaulting to constant instead of non-constant would make it blindingly obvious if someone forgets to annotate a new object because no modifying transaction will succeed.\n3. Naming is Hard, but what do you think of renaming `soeNOTCONSTANT` to `soeVARIABLE` or `soeMUTABLE` or something like that? Two reasons I think it's worth it:\n\t1. Don't tell me what you aren't, tell me what you are.\n\t2. It would also be visually more distinct when reading and reviewing code, especially if you don't take the first suggestion.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192439155"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-05-06T01:21:22Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Can they, though? I would think that if an object is created without field `X` being set, it should stay unset forever. And the other way around, too.\n\nAre there any cases where we expect a constant optional field to be set or cleared? If so, maybe we need another option - `soeCONSTANTVALUE` or something. Depending on how deep this goes, maybe `soeCONSTANTVALUESETTABLE`, `soeCONSTANTVALUECLEARABLE`, `soeCONSTANTVALUEONLY`.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192466240"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-05-06T01:24:41Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Would it be possible to have a mutable parent field holding constant subfields?\n\nSpecifically, I'm thinking of SignerList.SignerEntries, which is mutable, but the SignerEntry inner object can't let the `Account` field change. That seems to require recursion. (Sorry.)",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192476681"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-05-06T01:29:06Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "I think it would be safe to skip over the old method entirely if `enforce` is true. Then you could add a comment here explicitly stating that the old method can be removed when `featureInvariantsV1_1` is retired?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192486485"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-05-06T01:32:10Z",
-     "path": "src/test/app/Invariants_test.cpp",
-     "body": "Why is the second result changing to `tef` here and below? That should only happen if the invariant fails after the view is reset, which should wipe out the bad change made here. Right?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3192492754"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-06T11:56:46Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "Ditto from me, though, it could be argued that having fields mutable my default, and made explicitly modifiable is more `C++`-like. I.e. a variable is mutable, unless a const qualifier is added.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3195208437"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-06T12:00:05Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "We have just this use-case in the SAV: https://github.com/XRPLF/rippled/pull/7077. Where a field is either set at creation or it is not, it can never be modified in any other way.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3195227513"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-06T19:41:20Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "I explored that at first but it got complicated quickly, so I left it out for now (we can revisit later)",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3197005901"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-19T20:24:01Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "This is intentional",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3269394242"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-19T20:24:40Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "Edited - renamed to `Mutable`/`Immutable`, and default is now `SoeImmutable`",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3269397752"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-19T20:28:41Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Should I ignore whether or not the field is optional, then, and just always assume? I've made that change for now",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3269420610"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-20T19:27:47Z",
-     "path": "src/test/app/Invariants_test.cpp",
-     "body": "The honest answer is they were failing and I didn't know why. I can investigate a little more.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3276609284"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-20T20:04:23Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "I added an `SoeImmutableSetOnce` field (e.g. `sfFirstNFTokenSequence`)",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3276826020"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-20T21:05:03Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Good call, done",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3277168381"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-20T21:10:42Z",
-     "path": "src/test/app/Invariants_test.cpp",
-     "body": "From Codex:\n\n> The invariant test helper calls `checkInvariants()` twice on the same dirty view, without doing the reset that production `Transactor::operator()` does after a `tecINVARIANT_FAILED`.\n> \n> So in real transaction flow:\n> \n> 1. Full tx effects fail invariants -> `tecINVARIANT_FAILED`.\n> 2. View is reset to fee-claim-only.\n> 3. Invariants are checked again.\n> 4. Only if the reset view still fails do we escalate to `tefINVARIANT_FAILED`.\n> \n> In the test helper, the bad mutation is still present on the second call, so a second invariant failure becomes `tefINVARIANT_FAILED`. That’s intentional-ish as coverage for escalation, but it is not a faithful simulation of reset behavior.\n> \n> The actual bug was separate: the new template-based immutable-field check detected violations, but the old hardcoded fallback overwrote that result for many ledger types. We fixed that by making the template path exclusive when `fixConstantInvariant` is enabled; the old hardcoded path only runs pre-amendment.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3277199498"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T10:53:41Z",
-     "path": "include/xrpl/protocol/detail/features.macro",
-     "body": "Unrelated to your PR, but it gnaws at me. This is not a fix (nothing is broken, we're adding a new way to enforce immutability). This is also not a feature (we're adding new invariants).\n\nThough, on second thought, is it really not a feature?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323837236"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T10:57:49Z",
-     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
-     "body": "Since the default is `soeMutable` do we need to explicitly state a field name as such?\n\nI.e. could we not instead just write:\n\n` {sfPreviousTxnID,        SoeRequired}`?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323862207"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T10:59:04Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "This is great, fail loud and hard if the setup is invalid!",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323869047"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T11:03:13Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "Reading this method name, I'd expect to get a bool value.\n\nWhat about something like `getConstQualifier` ? \n\nOr alternatively having two accessors:\n\n\n```\nbool isConstant()\nbool isConstantSetOnce()\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323887269"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T11:12:05Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "nit: Since we added the `Immutable` properties, perhaps this can be renamed to `NoModifiedImmutableFields` ?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3323926417"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T12:26:57Z",
-     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
-     "body": "In `OracleSet` transaction, `sfProvder` is a mutable field. It should be mutable here too.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324298067"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T12:30:00Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "Hmm, my LLM, flagged this as an error. \n\n```\n  NFTokens are write-once objects: once minted, the URI cannot change. This should be SoeImmutable. Same \"currently harmless due to missing recursion\" caveat applies, but the annotation is wrong.\n```\n\n@mvadari could you double check please?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324313482"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T12:31:48Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "Inner-object annotations in InnerObjectFormats.cpp are not enforced and may mislead\n\n  The PR annotates all inner-object fields (e.g., sfAuctionSlot, sfVoteEntry, sfXChainClaimAttestationCollectionElement) with SoeImmutable/SoeMutable, but hasConstantFieldChanged has an explicit // TODO(future): recurse into STObject and STArray fields comment. The annotations are currently decorative, but several of them are semantically wrong\n  (e.g., sfAuctionSlot.sfExpiration, sfAuctionSlot.sfDiscountedFee, sfVoteEntry.sfTradingFee are all SoeImmutable but change when votes are updated). Either:\n  - Defer annotating inner objects until recursion is implemented, or\n  - Add a prominent block comment in InnerObjectFormats.cpp that these annotations are not currently enforced and will need re-review before enabling recursion.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324323639"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T12:37:34Z",
-     "path": "include/xrpl/protocol/detail/features.macro",
-     "body": "I'm not opposed to adding it as a feature amendment, but yeah it's in a bit of a gray area. I think it could be arguably a fix amendment since this is technically a defense-in-depth improvement, and there's no actual feature here.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324352260"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T12:39:17Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "I'll remove them.\n\nIt's honestly a little confusing to determine when an inner field is mutable or not, because if the whole entry in the list is removed, then the entry itself was not mutated. (this is where the trickiness in the implementation came and why I pulled it out for now)",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324361984"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T12:39:52Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "Don't forget about Dynamic NFTs 😉",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324365049"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-05-29T12:41:41Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "That doesn't answer my question, is it or is it not mutable?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324374357"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T12:47:43Z",
-     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
-     "body": "I think it's cleaner to read/reason about this file when mutability is also explicitly stated",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324405381"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T13:46:14Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "They are mutable via the Dynamic NFT amendment, which is live.\n\nBut also, this is a moot point, since I'm rolling back the inner object format mutabilities.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324725035"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T13:50:05Z",
-     "path": "include/xrpl/protocol/SOTemplate.h",
-     "body": "I renamed to `mutability`.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324746745"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T14:11:54Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Seems reasonable, done",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324877275"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T14:12:18Z",
-     "path": "include/xrpl/protocol/detail/ledger_entries.macro",
-     "body": "It's `soeOptional` in `OracleSet` because it's only set on create, not update: https://github.com/XRPLF/rippled/blob/develop/src/libxrpl/tx/transactors/oracle/OracleSet.cpp#L286",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324879801"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-05-29T14:12:30Z",
-     "path": "src/libxrpl/protocol/InnerObjectFormats.cpp",
-     "body": "Done",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3324881033"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "date": "2026-06-08T20:24:11Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "First-time enforcement of `sfLoanSequence` immutability in the fallback path — worth a note. The old `sfSequence` check was dead code since `ltLOAN` has no such field, so `sfLoanSequence` was never actually enforced here before this PR.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3376122992"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-06-08T21:18:02Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "@Tapanito thoughts?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3376422658"
-    },
-    {
-     "author": "Tapanito",
-     "date": "2026-06-09T10:04:56Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Good catch!",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3379730289"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-06-22T23:39:48Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "What do you think about creating these as `std::optional`? So you don't need the separate `*Present` flags?\n\n```\n// It'll probably be easier with a helper\nauto getField = [](STObject const& obj, auto const& sf)\n\t-> std::optional<STBase const*>\n{\n\tauto const* field = obj.peekAfPField(sf);\n\tif (field == nullptr || field->getSType() == STI_NOTPRESENT)\n\t\treturn std::nullopt;\n\treturn field;\n};\n\nauto const bField = getField(before, sf);\nauto const aField = getField(after, sf);\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456108306"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-06-22T23:41:49Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Any examples, or is this future-proofing?",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456114035"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-06-22T23:44:50Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Suggestion: Add a comment\n```\n// If the template was used, the field-by-field check is redundant, so skip it.\ncontinue;\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456125672"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-06-22T23:53:26Z",
-     "path": "src/test/app/Invariants_test.cpp",
-     "body": "You could initialize `oracleKeylet` with bogus values\n```\nKeylet oracleKeylet{ltAny, beast::kZero};\n```\n(Edit: Because I was confused at first, and having a clearly bogus value will avoid that.)",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r3456151692"
-    },
-    {
-     "author": "xrplf-ai-reviewer[bot]",
-     "date": "2026-11-03T19:25:23Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "LedgerStateFix exemption broken: enforce uses useTemplate instead of checkTemplate. Use checkTemplate:\n\n```suggestion\n        bool const enforce = checkTemplate || view.rules().enabled(featureLendingProtocol);\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4459441292"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-03T20:57:10Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Went with a small helper that returns `nullptr` for an absent field, since the pointer can already be null.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460347246"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-03T20:57:13Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Yes: the `BookExchangeRate` fix rewrites `sfExchangeRate` on a `DirectoryNode`, and that field is `SoeImmutable`.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460347683"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-03T20:57:16Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "No longer applies after the develop merge. Develop added Loan, LoanBroker and Vault flag checks to the old path that the template can't express, so the template check now runs alongside the old path instead of replacing it.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460348143"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-03T20:57:19Z",
-     "path": "src/test/app/Invariants_test.cpp",
-     "body": "Done.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460348662"
-    },
-    {
-     "author": "mvadari",
-     "date": "2026-11-03T20:57:22Z",
-     "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
-     "body": "Done.",
-     "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460349158"
     }
    ]
   },
