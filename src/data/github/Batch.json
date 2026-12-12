@@ -1,6 +1,6 @@
 {
  "name": "Batch",
- "fetchedAt": "2026-12-11T09:01:37.403Z",
+ "fetchedAt": "2026-12-12T09:01:12.280Z",
  "summary": {
   "status": "in development",
   "prs": 10,
@@ -23,7 +23,7 @@
    "mvadari/batch-multisign-prefix",
    "ripple/custody-old-batch-cmpt"
   ],
-  "lastActivity": "2026-12-11T00:19:54Z",
+  "lastActivity": "2026-12-11T20:44:12Z",
   "lastMerged": "2026-12-09T17:31:25Z",
   "release": "2.5.0",
   "totalComments": 510
@@ -35,6 +35,81 @@
   "excerpt": "[XLS-56d Batch](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0056d-batch) (#5060)"
  },
  "prs": [
+  {
+   "number": 8827,
+   "title": "fix: Restore the batch write limit in BatchWriter::store",
+   "url": "https://github.com/XRPLF/rippled/pull/8827",
+   "state": "closed",
+   "author": "nbougalis",
+   "createdAt": "2026-12-03T17:21:33Z",
+   "updatedAt": "2026-12-11T20:44:12Z",
+   "closedAt": "2026-12-09T17:31:25Z",
+   "labels": [
+    "Ready to merge",
+    "Trivial"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-12-03T17:23:40Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8827?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8827#issuecomment-7386436271"
+    }
+   ],
+   "body": "PR #7086 converted the anonymous enum in nodestore/Types.h into constexpr constants. In doing so, it accidentally changed the backpressure check in BatchWriter::store from the batched write limit to the preallocation size.\n\nThis impacts callers of store(), who will now block once 256 objects land in the queue (down from the intended value of 65,536). Further downstream, the write load check in LedgerMaster::doAdvance will be true, because the largest value that getWriteLoad() returns will never exceed the threshold.\n\nThis commit restores the correct value, as it was prior to #7086.",
+   "merged": true,
+   "mergedAt": "2026-12-09T17:31:25Z",
+   "draft": false,
+   "base": "develop",
+   "head": "nbougalis:fix7086",
+   "additions": 1,
+   "deletions": 1,
+   "changedFiles": 1,
+   "commits": 1,
+   "reviewComments": 2,
+   "reviews": [
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-03T17:40:24Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues remain for the change restoring the intended NodeStore batch-write backpressure threshold.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nRestores the intended NodeStore batch-write backpressure threshold after the regression introduced in #7086.\n\n**Changes:**\n- Uses `kBatchWriteLimitSize` instead of the preallocation size, restoring the queue limit from 256 to 65,536 objects.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​nodestore/​BatchWriter.cpp` | Corrects the blocking threshold in `BatchWriter::store`. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-12-04T13:52:13Z",
+     "body": ""
+    },
+    {
+     "author": "ckeshava",
+     "state": "APPROVED",
+     "date": "2026-12-07T18:57:19Z",
+     "body": "LGTM."
+    },
+    {
+     "author": "nbougalis",
+     "state": "COMMENTED",
+     "date": "2026-12-09T16:48:58Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "ckeshava",
+     "date": "2026-12-07T18:57:19Z",
+     "path": "src/libxrpl/nodestore/BatchWriter.cpp",
+     "body": "nit: no test makes `store()` wait here. The nodestore tests use `DummyScheduler`, which writes each batch synchronously, so the queue never holds more than one object and this line behaves the same with either constant. That is how #7086 slipped through. A test like this (new file `src/tests/libxrpl/nodestore/BatchWriter.cpp`) would pin the limit and `getWriteLoad()`; it hangs on the commit before this fix and passes here:\n\n```cpp\n#include <xrpl/nodestore/NodeObject.h>\n#include <xrpl/nodestore/Scheduler.h>\n#include <xrpl/nodestore/Types.h>\n#include <xrpl/nodestore/detail/BatchWriter.h>\n\n#include <gtest/gtest.h>\n\n#include <cstddef>\n\nnamespace xrpl::node_store {\n\nnamespace {\n\n// Holds back the batch write so stored objects pile up in the queue.\nclass HeldScheduler : public Scheduler\n{\npublic:\n    void\n    scheduleTask(Task& task) override\n    {\n        held_ = &task;\n    }\n\n    void\n    onFetch(FetchReport const&) override\n    {\n    }\n\n    void\n    onBatchWrite(BatchWriteReport const&) override\n    {\n    }\n\n    // Runs the held write, which the BatchWriter destructor waits for.\n    void\n    runHeld()\n    {\n        held_->performScheduledTask();\n    }\n\nprivate:\n    Task* held_ = nullptr;\n};\n\nstruct NullCallback : BatchWriter::Callback\n{\n    void\n    writeBatch(Batch const&) override\n    {\n    }\n};\n\n}  // namespace\n\n// If the backpressure limit regresses, this test fails by hanging rather than\n// by reporting a failure: store() waits for a write that the held scheduler\n// never runs. A stuck BatchWriter test therefore means the limit is wrong.\nTEST(BatchWriter, StoreDoesNotBlockBelowBatchWriteLimit)\n{\n    // One more than the preallocation size, far below the write limit.\n    constexpr std::size_t kCount = kBatchWritePreallocationSize + 1;\n    static_assert(kCount < kBatchWriteLimitSize);\n\n    HeldScheduler scheduler;\n    NullCallback callback;\n    BatchWriter writer(callback, scheduler);\n\n    for (std::size_t i = 0; i < kCount; ++i)\n        writer.store(nullptr);  // Blocks forever if the limit regresses.\n\n    EXPECT_EQ(writer.getWriteLoad(), static_cast<int>(kCount));\n    scheduler.runHeld();\n}\n\n}  // namespace xrpl::node_store\n```",
+     "url": "https://github.com/XRPLF/rippled/pull/8827#discussion_r4830480558"
+    },
+    {
+     "author": "nbougalis",
+     "date": "2026-12-09T16:48:58Z",
+     "path": "src/libxrpl/nodestore/BatchWriter.cpp",
+     "body": "I will do that separately, I think. Thank you.",
+     "url": "https://github.com/XRPLF/rippled/pull/8827#discussion_r4860219701"
+    }
+   ]
+  },
   {
    "number": 8707,
    "title": "feat: Add batch tx to TxQ, reduced",
@@ -3225,81 +3300,6 @@
      "path": "API-CHANGELOG.md",
      "body": "No change. The entry stays under `### Bugfixes in 3.6.0`. 3.6.0 is the version that this stack is planned for, and `develop` has that section already.",
      "url": "https://github.com/XRPLF/rippled/pull/8496#discussion_r4758183554"
-    }
-   ]
-  },
-  {
-   "number": 8827,
-   "title": "fix: Restore the batch write limit in BatchWriter::store",
-   "url": "https://github.com/XRPLF/rippled/pull/8827",
-   "state": "closed",
-   "author": "nbougalis",
-   "createdAt": "2026-12-03T17:21:33Z",
-   "updatedAt": "2026-12-09T17:31:25Z",
-   "closedAt": "2026-12-09T17:31:25Z",
-   "labels": [
-    "Ready to merge",
-    "Trivial"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-12-03T17:23:40Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8827?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8827#issuecomment-7386436271"
-    }
-   ],
-   "body": "PR #7086 converted the anonymous enum in nodestore/Types.h into constexpr constants. In doing so, it accidentally changed the backpressure check in BatchWriter::store from the batched write limit to the preallocation size.\n\nThis impacts callers of store(), who will now block once 256 objects land in the queue (down from the intended value of 65,536). Further downstream, the write load check in LedgerMaster::doAdvance will be true, because the largest value that getWriteLoad() returns will never exceed the threshold.\n\nThis commit restores the correct value, as it was prior to #7086.",
-   "merged": true,
-   "mergedAt": "2026-12-09T17:31:25Z",
-   "draft": false,
-   "base": "develop",
-   "head": "nbougalis:fix7086",
-   "additions": 1,
-   "deletions": 1,
-   "changedFiles": 1,
-   "commits": 1,
-   "reviewComments": 2,
-   "reviews": [
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-12-03T17:40:24Z",
-     "body": "### 🟢 Approval recommended\n\nNo active review issues remain for the change restoring the intended NodeStore batch-write backpressure threshold.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nRestores the intended NodeStore batch-write backpressure threshold after the regression introduced in #7086.\n\n**Changes:**\n- Uses `kBatchWriteLimitSize` instead of the preallocation size, restoring the queue limit from 256 to 65,536 objects.\n\n| File | Description |\n| ---- | ----------- |\n| `src/​libxrpl/​nodestore/​BatchWriter.cpp` | Corrects the blocking threshold in `BatchWriter::store`. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-12-04T13:52:13Z",
-     "body": ""
-    },
-    {
-     "author": "ckeshava",
-     "state": "APPROVED",
-     "date": "2026-12-07T18:57:19Z",
-     "body": "LGTM."
-    },
-    {
-     "author": "nbougalis",
-     "state": "COMMENTED",
-     "date": "2026-12-09T16:48:58Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "ckeshava",
-     "date": "2026-12-07T18:57:19Z",
-     "path": "src/libxrpl/nodestore/BatchWriter.cpp",
-     "body": "nit: no test makes `store()` wait here. The nodestore tests use `DummyScheduler`, which writes each batch synchronously, so the queue never holds more than one object and this line behaves the same with either constant. That is how #7086 slipped through. A test like this (new file `src/tests/libxrpl/nodestore/BatchWriter.cpp`) would pin the limit and `getWriteLoad()`; it hangs on the commit before this fix and passes here:\n\n```cpp\n#include <xrpl/nodestore/NodeObject.h>\n#include <xrpl/nodestore/Scheduler.h>\n#include <xrpl/nodestore/Types.h>\n#include <xrpl/nodestore/detail/BatchWriter.h>\n\n#include <gtest/gtest.h>\n\n#include <cstddef>\n\nnamespace xrpl::node_store {\n\nnamespace {\n\n// Holds back the batch write so stored objects pile up in the queue.\nclass HeldScheduler : public Scheduler\n{\npublic:\n    void\n    scheduleTask(Task& task) override\n    {\n        held_ = &task;\n    }\n\n    void\n    onFetch(FetchReport const&) override\n    {\n    }\n\n    void\n    onBatchWrite(BatchWriteReport const&) override\n    {\n    }\n\n    // Runs the held write, which the BatchWriter destructor waits for.\n    void\n    runHeld()\n    {\n        held_->performScheduledTask();\n    }\n\nprivate:\n    Task* held_ = nullptr;\n};\n\nstruct NullCallback : BatchWriter::Callback\n{\n    void\n    writeBatch(Batch const&) override\n    {\n    }\n};\n\n}  // namespace\n\n// If the backpressure limit regresses, this test fails by hanging rather than\n// by reporting a failure: store() waits for a write that the held scheduler\n// never runs. A stuck BatchWriter test therefore means the limit is wrong.\nTEST(BatchWriter, StoreDoesNotBlockBelowBatchWriteLimit)\n{\n    // One more than the preallocation size, far below the write limit.\n    constexpr std::size_t kCount = kBatchWritePreallocationSize + 1;\n    static_assert(kCount < kBatchWriteLimitSize);\n\n    HeldScheduler scheduler;\n    NullCallback callback;\n    BatchWriter writer(callback, scheduler);\n\n    for (std::size_t i = 0; i < kCount; ++i)\n        writer.store(nullptr);  // Blocks forever if the limit regresses.\n\n    EXPECT_EQ(writer.getWriteLoad(), static_cast<int>(kCount));\n    scheduler.runHeld();\n}\n\n}  // namespace xrpl::node_store\n```",
-     "url": "https://github.com/XRPLF/rippled/pull/8827#discussion_r4830480558"
-    },
-    {
-     "author": "nbougalis",
-     "date": "2026-12-09T16:48:58Z",
-     "path": "src/libxrpl/nodestore/BatchWriter.cpp",
-     "body": "I will do that separately, I think. Thank you.",
-     "url": "https://github.com/XRPLF/rippled/pull/8827#discussion_r4860219701"
     }
    ]
   },

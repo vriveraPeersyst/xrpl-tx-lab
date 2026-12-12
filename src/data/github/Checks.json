@@ -1,6 +1,6 @@
 {
  "name": "Checks",
- "fetchedAt": "2026-12-11T09:02:21.654Z",
+ "fetchedAt": "2026-12-12T09:01:37.651Z",
  "summary": {
   "status": "in development",
   "prs": 11,
@@ -12,7 +12,7 @@
    "a1q123456/tighten-vault-and-loan-delete-invariant-checks",
    "pratik/Add_checks_db_objects"
   ],
-  "lastActivity": "2026-12-10T19:22:22Z",
+  "lastActivity": "2026-12-11T20:39:25Z",
   "lastMerged": "2026-12-10T19:15:34Z",
   "release": "0.90.0",
   "totalComments": 254
@@ -24,6 +24,236 @@
   "excerpt": "The `Checks` amendment, which allows users to create deferred payments that can be cancelled or cashed by their intended recipients."
  },
  "prs": [
+  {
+   "number": 8889,
+   "title": "docs: Say that repeated preclaim checks in doApply are unreachable",
+   "url": "https://github.com/XRPLF/rippled/pull/8889",
+   "state": "closed",
+   "author": "mvadari",
+   "createdAt": "2026-12-09T23:53:50Z",
+   "updatedAt": "2026-12-11T20:39:25Z",
+   "closedAt": "2026-12-10T06:02:47Z",
+   "labels": [
+    "Ready to merge",
+    "Trivial"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-12-10T04:57:37Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8889?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8889#issuecomment-7575563226"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\nAdds one bullet to the Contracts section of `docs/cpp/guidelines.md`. A check in `doApply` or a helper that only repeats a check that `preclaim` or the caller already made is unreachable. It gets `UNREACHABLE` and the error return, not a log-and-return.\n\n## Context of Change\n\nReviewers asked for `UNREACHABLE` in place of a log and `tecINTERNAL` on repeated checks four times in the AMMEntry refactor stack (#8425, #8859). The existing rule, \"mark all unreachable code with `UNREACHABLE`\", covers this only by inference.\n\n#8886 changes the `UNREACHABLE` macro for code coverage. It does not touch this file.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\nNone of these apply. This is a documentation change.",
+   "merged": true,
+   "mergedAt": "2026-12-10T06:02:47Z",
+   "draft": false,
+   "base": "develop",
+   "head": "XRPLF:mvadari/unreachable-guideline",
+   "additions": 4,
+   "deletions": 0,
+   "changedFiles": 1,
+   "commits": 2,
+   "reviewComments": 1,
+   "reviews": [
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-09T23:54:15Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-10T00:22:40Z",
+     "body": "### 🟡 Changes recommended\n\nThe guideline must be restricted to checks with unchanged inputs or state, since a repeated funding check can legitimately fail after fees, causing Debug crashes and false Antithesis failures.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Restrict repeated preclaim assertions to unchanged state](https://github.com/XRPLF/rippled/pull/8889#discussion_r4865707812) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nDocuments how repeated validation checks should use unreachable-code contracts, making guidance from the AMM refactors explicit.\n\n**Changes:**\n- Adds a Contracts bullet directing repeated checks to use `UNREACHABLE` and retain the error return rather than only logging.\n- Changes documentation only; no runtime or API changes.\n\n| File | Description |\n| ---- | ----------- |\n| docs/​cpp/​guidelines.md | Adds guidance for checks repeated after `preclaim` or caller validation. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "ripple-ai-reviewer[bot]",
+     "state": "APPROVED",
+     "date": "2026-12-10T00:57:08Z",
+     "body": "No issues found."
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-12-10T00:58:37Z",
+     "body": "### 🟢 Approval recommended\n\nNo active review issues block the documentation-only clarification of repeated validation checks.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Restrict repeated preclaim assertions to unchanged state](https://github.com/XRPLF/rippled/pull/8889#discussion_r4865707812)\n</details>\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "bthomee",
+     "state": "APPROVED",
+     "date": "2026-12-10T04:31:41Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": [
+    {
+     "author": "Copilot",
+     "date": "2026-12-10T00:22:40Z",
+     "path": "docs/cpp/guidelines.md",
+     "body": "Repeating a preclaim check does not guarantee that its failure branch is unreachable: `OfferCreate::flowCross` (`src/libxrpl/tx/transactors/dex/OfferCreate.cpp:411–428`) repeats the funding check but can legitimately fail after fees reduce the XRP available above reserve. Applying this rule there would crash Debug builds and produce false Antithesis failures. Please restrict it to checks whose relevant inputs/state cannot have changed since the successful earlier check.",
+     "url": "https://github.com/XRPLF/rippled/pull/8889#discussion_r4865707812"
+    }
+   ]
+  },
+  {
+   "number": 8543,
+   "title": "chore: Fix less frequent clang-tidy v23 checks",
+   "url": "https://github.com/XRPLF/rippled/pull/8543",
+   "state": "closed",
+   "author": "mathbunnyru",
+   "createdAt": "2026-10-09T11:57:19Z",
+   "updatedAt": "2026-12-11T20:39:07Z",
+   "closedAt": "2026-12-10T19:15:34Z",
+   "labels": [
+    "Ready to merge",
+    "Clang-tidy"
+   ],
+   "comments": [
+    {
+     "author": "codecov[bot]",
+     "date": "2026-10-09T11:59:57Z",
+     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `81.72414%` with `53 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/overlay/detail/ConnectAttempt.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0Nvbm5lY3RBdHRlbXB0LmNwcA==) | 0.0% | [12 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/PeerImp.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL1BlZXJJbXAuY3Bw) | 12.5% | [7 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/shamap/SHAMapSync.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2hhbWFwL1NIQU1hcFN5bmMuY3Bw) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/Handshake.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0hhbmRzaGFrZS5jcHA=) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/detail/ServerHandler.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9kZXRhaWwvU2VydmVySGFuZGxlci5jcHA=) | 33.3% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/invariants/NFTInvariant.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvaW52YXJpYW50cy9ORlRJbnZhcmlhbnQuY3Bw) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/transactors/system/Batch.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvdHJhbnNhY3RvcnMvc3lzdGVtL0JhdGNoLmNwcA==) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/handlers/subscribe/Unsubscribe.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9oYW5kbGVycy9zdWJzY3JpYmUvVW5zdWJzY3JpYmUuY3Bw) | 40.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/conditions/Condition.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvY29uZGl0aW9ucy9Db25kaXRpb24uY3Bw) | 33.3% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/server/JSONRPCUtil.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2VydmVyL0pTT05SUENVdGlsLmNwcA==) | 0.0% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| ... and [8 more](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree-more&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6080429304"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-09T17:01:22Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6085489263"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-09T21:45:51Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6089787111"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T13:04:45Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6124845023"
+    },
+    {
+     "author": "ximinez",
+     "date": "2026-10-12T18:28:25Z",
+     "body": "Let's hold off on these large \"chore\" PRs with high potential to introduce conflicts for now.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130193665"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T18:49:56Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130543180"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T20:07:22Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6131752243"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-12T20:51:11Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6132392057"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-14T15:28:24Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6171931853"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-16T20:50:17Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6224440633"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-10-19T16:57:49Z",
+     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6272583180"
+    },
+    {
+     "author": "github-actions[bot]",
+     "date": "2026-12-07T16:18:33Z",
+     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
+     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-7488412632"
+    }
+   ],
+   "body": "## High Level Overview of Change\n\n7 checks are not worth fixing separately, so they are combined here.\n\n\n\n## Context of Change\n\n\n\n## API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
+   "merged": true,
+   "mergedAt": "2026-12-10T19:15:34Z",
+   "draft": false,
+   "base": "develop",
+   "head": "mathbunnyru:clang_tidy_23_small_checks",
+   "additions": 528,
+   "deletions": 709,
+   "changedFiles": 78,
+   "commits": 22,
+   "reviewComments": 0,
+   "reviews": [
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-09T12:20:03Z",
+     "body": "### 🔵 Needs a closer look\n\nIt touches numerous consensus-critical transaction, ledger, and networking paths, warranting final human and CI validation despite being primarily mechanical.\n\n**0 open findings**\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR enables seven additional clang-tidy checks and updates affected code across RPC, overlay, ledger, transaction, consensus, and test components without intended behavioral changes.\n\n**Changes:**\n- Flattens redundant nested conditions and trivial switches.\n- Adopts structured bindings and `std::string_view` where appropriate.\n- Adds targeted suppressions where existing types or control flow are intentional.\n\n| File | Description |\n| ---- | ----------- |\n| `.clang-tidy` | Enables seven additional checks. |\n| `include/​xrpl/​basics/​StringUtilities.h` | Documents intentional compile-time throw. |\n| `include/​xrpl/​nodestore/​detail/​codec.h` | Replaces a trivial codec switch. |\n| `include/​xrpl/​peerfinder/​detail/​Logic.h` | Suppresses unsuitable string-view conversion. |\n| `include/​xrpl/​shamap/​detail/​TaggedPointer.ipp` | Documents intentional branch structure. |\n| `src/​libxrpl/​basics/​Log.cpp` | Preserves required string return type. |\n| `src/​libxrpl/​basics/​Number.cpp` | Flattens cusp-rounding logic. |\n| `src/​libxrpl/​conditions/​Condition.cpp` | Simplifies condition-type validation. |\n| `src/​libxrpl/​consensus/​Consensus.cpp` | Combines consensus timing conditions. |\n| `src/​libxrpl/​ledger/​ApplyView.cpp` | Flattens empty-directory cleanup. |\n| `src/​libxrpl/​ledger/​BookDirs.cpp` | Flattens directory initialization validation. |\n| `src/​libxrpl/​ledger/​View.cpp` | Simplifies deposit authorization flow. |\n| `src/​libxrpl/​ledger/​helpers/​CredentialHelpers.cpp` | Flattens deposit-preauthorization checks. |\n| `src/​libxrpl/​ledger/​helpers/​NFTokenHelpers.cpp` | Simplifies NFT offer validation. |\n| `src/​libxrpl/​ledger/​helpers/​SponsorHelpers.cpp` | Replaces a trivial ledger-type switch. |\n| `src/​libxrpl/​ledger/​helpers/​TokenHelpers.cpp` | Flattens MPT overflow validation. |\n| `src/​libxrpl/​peerfinder/​SlotImp.cpp` | Combines recent-peer update conditions. |\n| `src/​libxrpl/​protocol/​STParsedJSON.cpp` | Combines currency parsing fallbacks. |\n| `src/​libxrpl/​protocol/​STTx.cpp` | Flattens unsupported MPT detection. |\n| `src/​libxrpl/​server/​JSONRPCUtil.cpp` | Handles the switch default explicitly. |\n| `src/​libxrpl/​shamap/​SHAMapSync.cpp` | Flattens leaf visitation control flow. |\n| `src/​libxrpl/​tx/​Transactor.cpp` | Simplifies sponsor-flag validation. |\n| `src/​libxrpl/​tx/​invariants/​InvariantCheck.cpp` | Uses structured binding for entry pairs. |\n| `src/​libxrpl/​tx/​invariants/​MPTInvariant.cpp` | Flattens confidential-token invariants. |\n| `src/​libxrpl/​tx/​invariants/​NFTInvariant.cpp` | Flattens burn-count validation. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountDelete.cpp` | Simplifies authorization and sponsor checks. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountSet.cpp` | Flattens account-flag validation. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMClawback.cpp` | Combines clawback permission conditions. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMWithdraw.cpp` | Documents intentional tuple unpacking. |\n| `src/​libxrpl/​tx/​transactors/​escrow/​EscrowCreate.cpp` | Flattens amendment validation. |\n| `src/​libxrpl/​tx/​transactors/​lending/​LoanBrokerDelete.cpp` | Simplifies frozen-asset checks. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenAcceptOffer.cpp` | Flattens offer and reserve validation. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenMint.cpp` | Combines reserve conditions. |\n| `src/​libxrpl/​tx/​transactors/​payment/​DepositPreauth.cpp` | Flattens credential preauthorization lookup. |\n| `src/​libxrpl/​tx/​transactors/​payment/​Payment.cpp` | Combines account-creation reserve checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies batch flag and sequence checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Change.cpp` | Flattens negative-UNL validation. |\n| `src/​libxrpl/​tx/​transactors/​token/​MPTokenIssuanceSet.cpp` | Simplifies mutation and immutable-flag checks. |\n| `src/​libxrpl/​tx/​transactors/​token/​TrustSet.cpp` | Combines deep-freeze validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultCreate.cpp` | Flattens pseudo-account validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultDeposit.cpp` | Combines deposit sanity conditions. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultWithdraw.cpp` | Flattens phase validation. |\n| `src/​test/​app/​LedgerReplay_test.cpp` | Simplifies task-status comparison. |\n| `src/​test/​app/​NFToken_test.cpp` | Combines dependent test assertions. |\n| `src/​test/​app/​PathMPT_test.cpp` | Uses structured binding for path results. |\n| `src/​test/​app/​Path_test.cpp` | Uses structured bindings for path results. |\n| `src/​test/​app/​ValidatorList_test.cpp` | Uses structured binding for key pairs. |\n| `src/​test/​app/​lending/​LoanTestBase.h` | Simplifies adjustment logic and returns string views. |\n| `src/​test/​beast/​aged_associative_container_test.cpp` | Returns static labels as string views. |\n| `src/​test/​overlay/​reduce_relay_test.cpp` | Uses an inherited type declaration directly. |\n| `src/​test/​rpc/​LedgerEntry_test.cpp` | Preserves required string return type. |\n| `src/​test/​rpc/​Version_test.cpp` | Flattens error-response validation. |\n| `src/​tests/​libxrpl/​basics/​Number.cpp` | Replaces trivial switches and flattens test logic. |\n| `src/​tests/​libxrpl/​basics/​scope.cpp` | Throws standard exceptions in scope tests. |\n| `src/​tests/​libxrpl/​csf/​Peer.h` | Returns a static label as `string_view`. |\n| `src/​xrpld/​app/​ledger/​detail/​InboundLedger.cpp` | Simplifies local-map and completion handling. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerDeltaAcquire.cpp` | Replaces a trivial reason switch. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerMaster.cpp` | Combines ledger-tracking conditions. |\n| `src/​xrpld/​app/​misc/​NetworkOPs.cpp` | Flattens dispatch, mode, and history logic. |\n| `src/​xrpld/​app/​misc/​SHAMapStoreImp.cpp` | Combines periodic health checks. |\n| `src/​xrpld/​app/​misc/​detail/​DeliverMax.cpp` | Flattens payment amount conversion. |\n| `src/​xrpld/​app/​rdb/​backend/​detail/​SQLiteDatabase.cpp` | Simplifies validated-ledger persistence. |\n| `src/​xrpld/​core/​detail/​Config.cpp` | Flattens validator-file validation. |\n| `src/​xrpld/​overlay/​detail/​ConnectAttempt.cpp` | Simplifies redirect response parsing. |\n| `src/​xrpld/​overlay/​detail/​Handshake.cpp` | Combines remote-IP validation. |\n| `src/​xrpld/​overlay/​detail/​Message.cpp` | Documents intentional switch exhaustiveness. |\n| `src/​xrpld/​overlay/​detail/​OverlayImpl.cpp` | Combines peer lookup conditions. |\n| `src/​xrpld/​overlay/​detail/​PeerImp.cpp` | Flattens protocol request validation. |\n| `src/​xrpld/​overlay/​detail/​ProtocolMessage.h` | Preserves required string return type. |\n| `src/​xrpld/​rpc/​detail/​RPCCall.cpp` | Simplifies JSON-RPC and binary parsing. |\n| `src/​xrpld/​rpc/​detail/​RPCHandler.cpp` | Flattens command consistency validation. |\n| `src/​xrpld/​rpc/​detail/​ServerHandler.cpp` | Combines HTTP error-status conditions. |\n| `src/​xrpld/​rpc/​detail/​TransactionSign.cpp` | Flattens signing-mode validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountObjects.cpp` | Flattens NFT marker validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountTx.cpp` | Combines incompatible ledger arguments. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​Feature.cpp` | Flattens feature parameter validation. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​ServerDefinitions.cpp` | Combines hash validation conditions. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Subscribe.cpp` | Flattens subscription reservation handling. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Unsubscribe.cpp` | Flattens reversed-book unsubscription. |\n</details>\n\n🧠 **Review effort:** Ba"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-09T12:40:22Z",
+     "body": "### 🔵 Needs a closer look\n\nIts broad reach across consensus-critical transaction, ledger, networking, and RPC paths warrants final human and CI validation.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-10-09T13:03:54Z",
+     "body": ":rage2:"
+    },
+    {
+     "author": "a1q123456",
+     "state": "APPROVED",
+     "date": "2026-10-12T11:34:36Z",
+     "body": ""
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-10-12T16:28:33Z",
+     "body": ""
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-12T21:02:25Z",
+     "body": "### 🔵 Needs a closer look\n\nIt touches 79 files including consensus and transaction-processing paths, warranting final human validation despite intended semantic equivalence.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-16T21:00:43Z",
+     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in the behavior-preserving cleanup; builds and tests were not run.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
+    },
+    {
+     "author": "copilot-pull-request-reviewer[bot]",
+     "state": "COMMENTED",
+     "date": "2026-10-17T10:59:58Z",
+     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in these mechanical cleanups; builds and tests were not run.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
+    },
+    {
+     "author": "godexsoft",
+     "state": "APPROVED",
+     "date": "2026-12-10T16:12:27Z",
+     "body": ""
+    }
+   ],
+   "reviewCommentsList": []
+  },
   {
    "number": 7029,
    "title": "feat: Add invariant checks to ensure only fields that are expected to be modified are modified",
@@ -916,236 +1146,6 @@
      "path": "src/libxrpl/tx/invariants/InvariantCheck.cpp",
      "body": "Done.",
      "url": "https://github.com/XRPLF/rippled/pull/7029#discussion_r4460349158"
-    }
-   ]
-  },
-  {
-   "number": 8543,
-   "title": "chore: Fix less frequent clang-tidy v23 checks",
-   "url": "https://github.com/XRPLF/rippled/pull/8543",
-   "state": "closed",
-   "author": "mathbunnyru",
-   "createdAt": "2026-10-09T11:57:19Z",
-   "updatedAt": "2026-12-10T19:15:34Z",
-   "closedAt": "2026-12-10T19:15:34Z",
-   "labels": [
-    "Ready to merge",
-    "Clang-tidy"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-10-09T11:59:57Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:x: Patch coverage is `81.72414%` with `53 lines` in your changes missing coverage. Please review.\n| [Files with missing lines](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?dropdown=coverage&src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | Patch % | Lines |\n|---|---|---|\n| [src/xrpld/overlay/detail/ConnectAttempt.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0Nvbm5lY3RBdHRlbXB0LmNwcA==) | 0.0% | [12 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/PeerImp.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL1BlZXJJbXAuY3Bw) | 12.5% | [7 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/shamap/SHAMapSync.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2hhbWFwL1NIQU1hcFN5bmMuY3Bw) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/overlay/detail/Handshake.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL292ZXJsYXkvZGV0YWlsL0hhbmRzaGFrZS5jcHA=) | 0.0% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/detail/ServerHandler.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9kZXRhaWwvU2VydmVySGFuZGxlci5jcHA=) | 33.3% | [4 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/invariants/NFTInvariant.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvaW52YXJpYW50cy9ORlRJbnZhcmlhbnQuY3Bw) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/tx/transactors/system/Batch.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvdHgvdHJhbnNhY3RvcnMvc3lzdGVtL0JhdGNoLmNwcA==) | 25.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/xrpld/rpc/handlers/subscribe/Unsubscribe.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL3hycGxkL3JwYy9oYW5kbGVycy9zdWJzY3JpYmUvVW5zdWJzY3JpYmUuY3Bw) | 40.0% | [3 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/conditions/Condition.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvY29uZGl0aW9ucy9Db25kaXRpb24uY3Bw) | 33.3% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| [src/libxrpl/server/JSONRPCUtil.cpp](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF#diff-c3JjL2xpYnhycGwvc2VydmVyL0pTT05SUENVdGlsLmNwcA==) | 0.0% | [2 Missing :warning: ](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) |\n| ... and [8 more](https://app.codecov.io/gh/XRPLF/rippled/pull/8543?src=pr&el=tree-more&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) | |\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6080429304"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-09T17:01:22Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6085489263"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-09T21:45:51Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6089787111"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T13:04:45Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6124845023"
-    },
-    {
-     "author": "ximinez",
-     "date": "2026-10-12T18:28:25Z",
-     "body": "Let's hold off on these large \"chore\" PRs with high potential to introduce conflicts for now.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130193665"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T18:49:56Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6130543180"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T20:07:22Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6131752243"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-12T20:51:11Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6132392057"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-14T15:28:24Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6171931853"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-16T20:50:17Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6224440633"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-10-19T16:57:49Z",
-     "body": "This PR has conflicts, please resolve them in order for the PR to be reviewed.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-6272583180"
-    },
-    {
-     "author": "github-actions[bot]",
-     "date": "2026-12-07T16:18:33Z",
-     "body": "All conflicts have been resolved. Assigned reviewers can now start or resume their review.",
-     "url": "https://github.com/XRPLF/rippled/pull/8543#issuecomment-7488412632"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\n7 checks are not worth fixing separately, so they are combined here.\n\n\n\n## Context of Change\n\n\n\n## API Impact\n\n\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)",
-   "merged": true,
-   "mergedAt": "2026-12-10T19:15:34Z",
-   "draft": false,
-   "base": "develop",
-   "head": "mathbunnyru:clang_tidy_23_small_checks",
-   "additions": 528,
-   "deletions": 709,
-   "changedFiles": 78,
-   "commits": 22,
-   "reviewComments": 0,
-   "reviews": [
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-09T12:20:03Z",
-     "body": "### 🔵 Needs a closer look\n\nIt touches numerous consensus-critical transaction, ledger, and networking paths, warranting final human and CI validation despite being primarily mechanical.\n\n**0 open findings**\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nThis PR enables seven additional clang-tidy checks and updates affected code across RPC, overlay, ledger, transaction, consensus, and test components without intended behavioral changes.\n\n**Changes:**\n- Flattens redundant nested conditions and trivial switches.\n- Adopts structured bindings and `std::string_view` where appropriate.\n- Adds targeted suppressions where existing types or control flow are intentional.\n\n| File | Description |\n| ---- | ----------- |\n| `.clang-tidy` | Enables seven additional checks. |\n| `include/​xrpl/​basics/​StringUtilities.h` | Documents intentional compile-time throw. |\n| `include/​xrpl/​nodestore/​detail/​codec.h` | Replaces a trivial codec switch. |\n| `include/​xrpl/​peerfinder/​detail/​Logic.h` | Suppresses unsuitable string-view conversion. |\n| `include/​xrpl/​shamap/​detail/​TaggedPointer.ipp` | Documents intentional branch structure. |\n| `src/​libxrpl/​basics/​Log.cpp` | Preserves required string return type. |\n| `src/​libxrpl/​basics/​Number.cpp` | Flattens cusp-rounding logic. |\n| `src/​libxrpl/​conditions/​Condition.cpp` | Simplifies condition-type validation. |\n| `src/​libxrpl/​consensus/​Consensus.cpp` | Combines consensus timing conditions. |\n| `src/​libxrpl/​ledger/​ApplyView.cpp` | Flattens empty-directory cleanup. |\n| `src/​libxrpl/​ledger/​BookDirs.cpp` | Flattens directory initialization validation. |\n| `src/​libxrpl/​ledger/​View.cpp` | Simplifies deposit authorization flow. |\n| `src/​libxrpl/​ledger/​helpers/​CredentialHelpers.cpp` | Flattens deposit-preauthorization checks. |\n| `src/​libxrpl/​ledger/​helpers/​NFTokenHelpers.cpp` | Simplifies NFT offer validation. |\n| `src/​libxrpl/​ledger/​helpers/​SponsorHelpers.cpp` | Replaces a trivial ledger-type switch. |\n| `src/​libxrpl/​ledger/​helpers/​TokenHelpers.cpp` | Flattens MPT overflow validation. |\n| `src/​libxrpl/​peerfinder/​SlotImp.cpp` | Combines recent-peer update conditions. |\n| `src/​libxrpl/​protocol/​STParsedJSON.cpp` | Combines currency parsing fallbacks. |\n| `src/​libxrpl/​protocol/​STTx.cpp` | Flattens unsupported MPT detection. |\n| `src/​libxrpl/​server/​JSONRPCUtil.cpp` | Handles the switch default explicitly. |\n| `src/​libxrpl/​shamap/​SHAMapSync.cpp` | Flattens leaf visitation control flow. |\n| `src/​libxrpl/​tx/​Transactor.cpp` | Simplifies sponsor-flag validation. |\n| `src/​libxrpl/​tx/​invariants/​InvariantCheck.cpp` | Uses structured binding for entry pairs. |\n| `src/​libxrpl/​tx/​invariants/​MPTInvariant.cpp` | Flattens confidential-token invariants. |\n| `src/​libxrpl/​tx/​invariants/​NFTInvariant.cpp` | Flattens burn-count validation. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountDelete.cpp` | Simplifies authorization and sponsor checks. |\n| `src/​libxrpl/​tx/​transactors/​account/​AccountSet.cpp` | Flattens account-flag validation. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMClawback.cpp` | Combines clawback permission conditions. |\n| `src/​libxrpl/​tx/​transactors/​dex/​AMMWithdraw.cpp` | Documents intentional tuple unpacking. |\n| `src/​libxrpl/​tx/​transactors/​escrow/​EscrowCreate.cpp` | Flattens amendment validation. |\n| `src/​libxrpl/​tx/​transactors/​lending/​LoanBrokerDelete.cpp` | Simplifies frozen-asset checks. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenAcceptOffer.cpp` | Flattens offer and reserve validation. |\n| `src/​libxrpl/​tx/​transactors/​nft/​NFTokenMint.cpp` | Combines reserve conditions. |\n| `src/​libxrpl/​tx/​transactors/​payment/​DepositPreauth.cpp` | Flattens credential preauthorization lookup. |\n| `src/​libxrpl/​tx/​transactors/​payment/​Payment.cpp` | Combines account-creation reserve checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Batch.cpp` | Simplifies batch flag and sequence checks. |\n| `src/​libxrpl/​tx/​transactors/​system/​Change.cpp` | Flattens negative-UNL validation. |\n| `src/​libxrpl/​tx/​transactors/​token/​MPTokenIssuanceSet.cpp` | Simplifies mutation and immutable-flag checks. |\n| `src/​libxrpl/​tx/​transactors/​token/​TrustSet.cpp` | Combines deep-freeze validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultCreate.cpp` | Flattens pseudo-account validation. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultDeposit.cpp` | Combines deposit sanity conditions. |\n| `src/​libxrpl/​tx/​transactors/​vault/​VaultWithdraw.cpp` | Flattens phase validation. |\n| `src/​test/​app/​LedgerReplay_test.cpp` | Simplifies task-status comparison. |\n| `src/​test/​app/​NFToken_test.cpp` | Combines dependent test assertions. |\n| `src/​test/​app/​PathMPT_test.cpp` | Uses structured binding for path results. |\n| `src/​test/​app/​Path_test.cpp` | Uses structured bindings for path results. |\n| `src/​test/​app/​ValidatorList_test.cpp` | Uses structured binding for key pairs. |\n| `src/​test/​app/​lending/​LoanTestBase.h` | Simplifies adjustment logic and returns string views. |\n| `src/​test/​beast/​aged_associative_container_test.cpp` | Returns static labels as string views. |\n| `src/​test/​overlay/​reduce_relay_test.cpp` | Uses an inherited type declaration directly. |\n| `src/​test/​rpc/​LedgerEntry_test.cpp` | Preserves required string return type. |\n| `src/​test/​rpc/​Version_test.cpp` | Flattens error-response validation. |\n| `src/​tests/​libxrpl/​basics/​Number.cpp` | Replaces trivial switches and flattens test logic. |\n| `src/​tests/​libxrpl/​basics/​scope.cpp` | Throws standard exceptions in scope tests. |\n| `src/​tests/​libxrpl/​csf/​Peer.h` | Returns a static label as `string_view`. |\n| `src/​xrpld/​app/​ledger/​detail/​InboundLedger.cpp` | Simplifies local-map and completion handling. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerDeltaAcquire.cpp` | Replaces a trivial reason switch. |\n| `src/​xrpld/​app/​ledger/​detail/​LedgerMaster.cpp` | Combines ledger-tracking conditions. |\n| `src/​xrpld/​app/​misc/​NetworkOPs.cpp` | Flattens dispatch, mode, and history logic. |\n| `src/​xrpld/​app/​misc/​SHAMapStoreImp.cpp` | Combines periodic health checks. |\n| `src/​xrpld/​app/​misc/​detail/​DeliverMax.cpp` | Flattens payment amount conversion. |\n| `src/​xrpld/​app/​rdb/​backend/​detail/​SQLiteDatabase.cpp` | Simplifies validated-ledger persistence. |\n| `src/​xrpld/​core/​detail/​Config.cpp` | Flattens validator-file validation. |\n| `src/​xrpld/​overlay/​detail/​ConnectAttempt.cpp` | Simplifies redirect response parsing. |\n| `src/​xrpld/​overlay/​detail/​Handshake.cpp` | Combines remote-IP validation. |\n| `src/​xrpld/​overlay/​detail/​Message.cpp` | Documents intentional switch exhaustiveness. |\n| `src/​xrpld/​overlay/​detail/​OverlayImpl.cpp` | Combines peer lookup conditions. |\n| `src/​xrpld/​overlay/​detail/​PeerImp.cpp` | Flattens protocol request validation. |\n| `src/​xrpld/​overlay/​detail/​ProtocolMessage.h` | Preserves required string return type. |\n| `src/​xrpld/​rpc/​detail/​RPCCall.cpp` | Simplifies JSON-RPC and binary parsing. |\n| `src/​xrpld/​rpc/​detail/​RPCHandler.cpp` | Flattens command consistency validation. |\n| `src/​xrpld/​rpc/​detail/​ServerHandler.cpp` | Combines HTTP error-status conditions. |\n| `src/​xrpld/​rpc/​detail/​TransactionSign.cpp` | Flattens signing-mode validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountObjects.cpp` | Flattens NFT marker validation. |\n| `src/​xrpld/​rpc/​handlers/​account/​AccountTx.cpp` | Combines incompatible ledger arguments. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​Feature.cpp` | Flattens feature parameter validation. |\n| `src/​xrpld/​rpc/​handlers/​server_info/​ServerDefinitions.cpp` | Combines hash validation conditions. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Subscribe.cpp` | Flattens subscription reservation handling. |\n| `src/​xrpld/​rpc/​handlers/​subscribe/​Unsubscribe.cpp` | Flattens reversed-book unsubscription. |\n</details>\n\n🧠 **Review effort:** Ba"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-09T12:40:22Z",
-     "body": "### 🔵 Needs a closer look\n\nIts broad reach across consensus-critical transaction, ledger, networking, and RPC paths warrants final human and CI validation.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-10-09T13:03:54Z",
-     "body": ":rage2:"
-    },
-    {
-     "author": "a1q123456",
-     "state": "APPROVED",
-     "date": "2026-10-12T11:34:36Z",
-     "body": ""
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-10-12T16:28:33Z",
-     "body": ""
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-12T21:02:25Z",
-     "body": "### 🔵 Needs a closer look\n\nIt touches 79 files including consensus and transaction-processing paths, warranting final human validation despite intended semantic equivalence.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-16T21:00:43Z",
-     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in the behavior-preserving cleanup; builds and tests were not run.\n\n**0 open findings**\n\n🧠 **Review effort:** Balanced"
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-10-17T10:59:58Z",
-     "body": "### 🟢 Approval recommended\n\nStatic review found no blocking issues in these mechanical cleanups; builds and tests were not run.\n\n**No open issues** 🎉\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "godexsoft",
-     "state": "APPROVED",
-     "date": "2026-12-10T16:12:27Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": []
-  },
-  {
-   "number": 8889,
-   "title": "docs: Say that repeated preclaim checks in doApply are unreachable",
-   "url": "https://github.com/XRPLF/rippled/pull/8889",
-   "state": "closed",
-   "author": "mvadari",
-   "createdAt": "2026-12-09T23:53:50Z",
-   "updatedAt": "2026-12-10T06:02:49Z",
-   "closedAt": "2026-12-10T06:02:47Z",
-   "labels": [
-    "Ready to merge",
-    "Trivial"
-   ],
-   "comments": [
-    {
-     "author": "codecov[bot]",
-     "date": "2026-12-10T04:57:37Z",
-     "body": "## [Codecov](https://app.codecov.io/gh/XRPLF/rippled/pull/8889?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=XRPLF) Report\n:white_check_mark: All modified and coverable lines are covered by tests.\n\n:loudspeaker: Thoughts on this report? [Let us know!](https://github.com/codecov/feedback/issues/255)",
-     "url": "https://github.com/XRPLF/rippled/pull/8889#issuecomment-7575563226"
-    }
-   ],
-   "body": "## High Level Overview of Change\n\nAdds one bullet to the Contracts section of `docs/cpp/guidelines.md`. A check in `doApply` or a helper that only repeats a check that `preclaim` or the caller already made is unreachable. It gets `UNREACHABLE` and the error return, not a log-and-return.\n\n## Context of Change\n\nReviewers asked for `UNREACHABLE` in place of a log and `tecINTERNAL` on repeated checks four times in the AMMEntry refactor stack (#8425, #8859). The existing rule, \"mark all unreachable code with `UNREACHABLE`\", covers this only by inference.\n\n#8886 changes the `UNREACHABLE` macro for code coverage. It does not touch this file.\n\n## API Impact\n\n- [ ] Public API: New feature (new methods and/or new fields)\n- [ ] Public API: Breaking change (in general, breaking changes should only impact the next api_version)\n- [ ] `libxrpl` change (any change that may affect `libxrpl` or dependents of `libxrpl`)\n- [ ] Peer protocol change (must be backward compatible or bump the peer protocol version)\n\nNone of these apply. This is a documentation change.",
-   "merged": true,
-   "mergedAt": "2026-12-10T06:02:47Z",
-   "draft": false,
-   "base": "develop",
-   "head": "XRPLF:mvadari/unreachable-guideline",
-   "additions": 4,
-   "deletions": 0,
-   "changedFiles": 1,
-   "commits": 2,
-   "reviewComments": 1,
-   "reviews": [
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-12-09T23:54:15Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-12-10T00:22:40Z",
-     "body": "### 🟡 Changes recommended\n\nThe guideline must be restricted to checks with unchanged inputs or state, since a repeated funding check can legitimately fail after fees, causing Debug crashes and false Antithesis failures.\n\n<details open>\n<summary><strong>1 open issue</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Restrict repeated preclaim assertions to unchanged state](https://github.com/XRPLF/rippled/pull/8889#discussion_r4865707812) · New\n</details>\n\n<details>\n<summary><strong>What changed in this PR</strong></summary>\n\nDocuments how repeated validation checks should use unreachable-code contracts, making guidance from the AMM refactors explicit.\n\n**Changes:**\n- Adds a Contracts bullet directing repeated checks to use `UNREACHABLE` and retain the error return rather than only logging.\n- Changes documentation only; no runtime or API changes.\n\n| File | Description |\n| ---- | ----------- |\n| docs/​cpp/​guidelines.md | Adds guidance for checks repeated after `preclaim` or caller validation. |\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "ripple-ai-reviewer[bot]",
-     "state": "APPROVED",
-     "date": "2026-12-10T00:57:08Z",
-     "body": "No issues found."
-    },
-    {
-     "author": "copilot-pull-request-reviewer[bot]",
-     "state": "COMMENTED",
-     "date": "2026-12-10T00:58:37Z",
-     "body": "### 🟢 Approval recommended\n\nNo active review issues block the documentation-only clarification of repeated validation checks.\n\n**No open issues** 🎉\n\n<details>\n<summary><strong>1 resolved since last review</strong></summary>\n\n- <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.svg\"><img src=\"https://github.githubassets.com/static/images/icons/copilot-code-review/medium-v2-light.png\" alt=\"Medium severity\" width=\"62\" height=\"18\" align=\"texttop\"></picture> [Restrict repeated preclaim assertions to unchanged state](https://github.com/XRPLF/rippled/pull/8889#discussion_r4865707812)\n</details>\n\n<sub>Review effort: Balanced</sub>"
-    },
-    {
-     "author": "bthomee",
-     "state": "APPROVED",
-     "date": "2026-12-10T04:31:41Z",
-     "body": ""
-    }
-   ],
-   "reviewCommentsList": [
-    {
-     "author": "Copilot",
-     "date": "2026-12-10T00:22:40Z",
-     "path": "docs/cpp/guidelines.md",
-     "body": "Repeating a preclaim check does not guarantee that its failure branch is unreachable: `OfferCreate::flowCross` (`src/libxrpl/tx/transactors/dex/OfferCreate.cpp:411–428`) repeats the funding check but can legitimately fail after fees reduce the XRP available above reserve. Applying this rule there would crash Debug builds and produce false Antithesis failures. Please restrict it to checks whose relevant inputs/state cannot have changed since the successful earlier check.",
-     "url": "https://github.com/XRPLF/rippled/pull/8889#discussion_r4865707812"
     }
    ]
   },
