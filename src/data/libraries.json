@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-14T09:00:55.397Z",
+  "fetchedAt": "2026-12-15T09:00:55.359Z",
   "libraries": [
     {
       "id": "xrpl-js",
@@ -15,7 +15,7 @@
       "official": true,
       "tagPrefix": "xrpl@",
       "definitionsUrl": "https://github.com/XRPLF/xrpl.js/blob/HEAD/packages/ripple-binary-codec/src/enums/definitions.json",
-      "definitionsHash": "0F89957938A9185335A2ACD799EDDF3965F349E2E482A0CDD97094A1E4DB9FE7",
+      "definitionsHash": "A5D257C918158EEE88B01B34BA652ABC0EAEBE28636AF7780E7AAB896B4A25A6",
       "txTypes": [
         "AMMBid",
         "AMMClawback",
@@ -34,7 +34,9 @@
         "ConfidentialMPTClawback",
         "ConfidentialMPTConvert",
         "ConfidentialMPTConvertBack",
+        "ConfidentialMPTHolderKeyUpdate",
         "ConfidentialMPTMergeInbox",
+        "ConfidentialMPTMirrorUpdate",
         "ConfidentialMPTSend",
         "CredentialAccept",
         "CredentialCreate",
@@ -83,6 +85,8 @@
         "SponsorshipSet",
         "SponsorshipTransfer",
         "TicketCreate",
+        "TransactionProposalCancel",
+        "TransactionProposalCreate",
         "TrustSet",
         "UNLModify",
         "VaultClawback",
@@ -90,22 +94,14 @@
         "VaultDelete",
         "VaultDeposit",
         "VaultSet",
-        "VaultWithdraw",
-        "XChainAccountCreateCommit",
-        "XChainAddAccountCreateAttestation",
-        "XChainAddClaimAttestation",
-        "XChainClaim",
-        "XChainCommit",
-        "XChainCreateBridge",
-        "XChainCreateClaimID",
-        "XChainModifyBridge"
+        "VaultWithdraw"
       ],
       "extraTx": [],
       "counts": {
-        "tx": 82,
-        "le": 31,
-        "fields": 361,
-        "results": 195
+        "tx": 78,
+        "le": 29,
+        "fields": 355,
+        "results": 203
       },
       "version": {
         "version": "5.4.0",
@@ -114,36 +110,70 @@
       },
       "repoInfo": {
         "stars": 1339,
-        "openIssues": 221,
-        "pushedAt": "2026-12-14T00:21:53Z",
+        "openIssues": 220,
+        "pushedAt": "2026-12-14T21:56:54Z",
         "license": "ISC",
         "description": "A JavaScript/TypeScript API for interacting with the XRP Ledger in Node.js and the browser",
         "defaultBranch": "main",
         "archived": false
       },
       "lastCommit": {
-        "sha": "0797aa35",
-        "date": "2026-12-10T23:09:08Z",
-        "message": "ci: Use the xrplf/xrpld image and skip the removed XChain tests (#3655)"
+        "sha": "19293ecf",
+        "date": "2026-12-14T21:56:26Z",
+        "message": "fix: Return a string from dropsToXrp and getXrpBalance instead of a BigNumber (#3652)"
       },
       "perNetwork": {
         "amm-devnet": {
-          "txSupported": 82,
+          "txSupported": 74,
           "txTotal": 82,
-          "missingTx": [],
-          "leSupported": 31,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 28,
           "leTotal": 31,
-          "missingLe": [],
-          "fieldsSupported": 357,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 336,
           "fieldsTotal": 357,
-          "missingFields": [],
+          "missingFields": [
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
+          ],
           "resultsSupported": 195,
           "resultsTotal": 195,
           "missingResults": [],
           "supportedAmendments": [
             "AMMClawback",
             "AMM",
-            "XChainBridge",
             "DID",
             "PriceOracle",
             "fixNFTokenPageLinks",
@@ -158,54 +188,71 @@
             "ConfidentialTransfer",
             "Sponsor"
           ],
-          "unsupportedAmendments": [],
+          "unsupportedAmendments": [
+            {
+              "name": "XChainBridge",
+              "missing": [
+                "XChainCreateClaimID",
+                "XChainCommit",
+                "XChainClaim",
+                "XChainAccountCreateCommit",
+                "XChainAddClaimAttestation",
+                "XChainAddAccountCreateAttestation",
+                "XChainModifyBridge",
+                "XChainCreateBridge"
+              ]
+            }
+          ],
           "definitionsMatch": false
         },
         "devnet": {
-          "txSupported": 82,
+          "txSupported": 78,
           "txTotal": 86,
           "missingTx": [
-            "ConfidentialMPTHolderKeyUpdate",
-            "ConfidentialMPTMirrorUpdate",
-            "TransactionProposalCancel",
-            "TransactionProposalCreate"
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
           ],
-          "leSupported": 31,
+          "leSupported": 29,
           "leTotal": 32,
           "missingLe": [
-            "TransactionProposal"
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
           ],
-          "fieldsSupported": 361,
+          "fieldsSupported": 355,
           "fieldsTotal": 376,
           "missingFields": [
-            "GasLimit",
-            "BytecodeSizeLimit",
-            "GasPrice",
-            "Gas",
-            "GasUsed",
-            "ProposalID",
-            "Bytecode",
-            "RecoveryKey",
-            "InitialIssuerEncryptionKey",
-            "IssuerMirrorEncryptionKey",
-            "SigningFor",
-            "YieldUnrealized",
-            "AssetsDeployed",
-            "VMReturnCode",
-            "ProposedTransaction"
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
           ],
-          "resultsSupported": 195,
+          "resultsSupported": 203,
           "resultsTotal": 203,
-          "missingResults": [
-            "tecBYTECODE_REJECTED",
-            "tecOUT_OF_GAS",
-            "tefBYTECODE_NOT_INCLUDED",
-            "tefEXCEEDS_LIMIT",
-            "tefNO_BYTECODE",
-            "tefTEMP_DISABLED",
-            "temINVALID_BYTECODE",
-            "terTICKET_RESERVED"
-          ],
+          "missingResults": [],
           "supportedAmendments": [
             "AMMClawback",
             "DID",
@@ -220,107 +267,64 @@
             "BatchV1_1",
             "LendingProtocol",
             "ConfidentialTransfer",
-            "Sponsor"
+            "Sponsor",
+            "ConfidentialMPTKeyRotation",
+            "Cosign"
           ],
-          "unsupportedAmendments": [
-            {
-              "name": "ConfidentialMPTKeyRotation",
-              "missing": [
-                "ConfidentialMPTMirrorUpdate",
-                "ConfidentialMPTHolderKeyUpdate"
-              ]
-            },
-            {
-              "name": "Cosign",
-              "missing": [
-                "TransactionProposalCreate",
-                "TransactionProposalCancel"
-              ]
-            }
-          ],
+          "unsupportedAmendments": [],
           "definitionsMatch": false
         },
         "mainnet": {
-          "txSupported": 82,
+          "txSupported": 74,
           "txTotal": 82,
-          "missingTx": [],
-          "leSupported": 31,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 28,
           "leTotal": 31,
-          "missingLe": [],
-          "fieldsSupported": 357,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 336,
           "fieldsTotal": 357,
-          "missingFields": [],
+          "missingFields": [
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
+          ],
           "resultsSupported": 195,
           "resultsTotal": 195,
           "missingResults": [],
           "supportedAmendments": [
             "AMMClawback",
             "AMM",
-            "XChainBridge",
-            "DID",
-            "PriceOracle",
-            "fixNFTokenPageLinks",
-            "MPTokensV1",
-            "Credentials",
-            "DynamicNFT",
-            "PermissionedDomains",
-            "PermissionDelegationV1_1",
-            "SingleAssetVault",
-            "BatchV1_1",
-            "LendingProtocol",
-            "ConfidentialTransfer",
-            "Sponsor"
-          ],
-          "unsupportedAmendments": [],
-          "definitionsMatch": false
-        },
-        "testnet": {
-          "txSupported": 82,
-          "txTotal": 86,
-          "missingTx": [
-            "ConfidentialMPTHolderKeyUpdate",
-            "ConfidentialMPTMirrorUpdate",
-            "TransactionProposalCancel",
-            "TransactionProposalCreate"
-          ],
-          "leSupported": 31,
-          "leTotal": 32,
-          "missingLe": [
-            "TransactionProposal"
-          ],
-          "fieldsSupported": 361,
-          "fieldsTotal": 376,
-          "missingFields": [
-            "GasLimit",
-            "BytecodeSizeLimit",
-            "GasPrice",
-            "Gas",
-            "GasUsed",
-            "ProposalID",
-            "Bytecode",
-            "RecoveryKey",
-            "InitialIssuerEncryptionKey",
-            "IssuerMirrorEncryptionKey",
-            "SigningFor",
-            "YieldUnrealized",
-            "AssetsDeployed",
-            "VMReturnCode",
-            "ProposedTransaction"
-          ],
-          "resultsSupported": 195,
-          "resultsTotal": 203,
-          "missingResults": [
-            "tecBYTECODE_REJECTED",
-            "tecOUT_OF_GAS",
-            "tefBYTECODE_NOT_INCLUDED",
-            "tefEXCEEDS_LIMIT",
-            "tefNO_BYTECODE",
-            "tefTEMP_DISABLED",
-            "temINVALID_BYTECODE",
-            "terTICKET_RESERVED"
-          ],
-          "supportedAmendments": [
-            "AMMClawback",
             "DID",
             "PriceOracle",
             "fixNFTokenPageLinks",
@@ -337,36 +341,118 @@
           ],
           "unsupportedAmendments": [
             {
-              "name": "ConfidentialMPTKeyRotation",
+              "name": "XChainBridge",
               "missing": [
-                "ConfidentialMPTMirrorUpdate",
-                "ConfidentialMPTHolderKeyUpdate"
-              ]
-            },
-            {
-              "name": "Cosign",
-              "missing": [
-                "TransactionProposalCreate",
-                "TransactionProposalCancel"
+                "XChainCreateClaimID",
+                "XChainCommit",
+                "XChainClaim",
+                "XChainAccountCreateCommit",
+                "XChainAddClaimAttestation",
+                "XChainAddAccountCreateAttestation",
+                "XChainModifyBridge",
+                "XChainCreateBridge"
               ]
             }
           ],
           "definitionsMatch": false
         },
+        "testnet": {
+          "txSupported": 78,
+          "txTotal": 86,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 29,
+          "leTotal": 32,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 355,
+          "fieldsTotal": 376,
+          "missingFields": [
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
+          ],
+          "resultsSupported": 203,
+          "resultsTotal": 203,
+          "missingResults": [],
+          "supportedAmendments": [
+            "AMMClawback",
+            "DID",
+            "PriceOracle",
+            "fixNFTokenPageLinks",
+            "MPTokensV1",
+            "Credentials",
+            "DynamicNFT",
+            "PermissionedDomains",
+            "PermissionDelegationV1_1",
+            "SingleAssetVault",
+            "BatchV1_1",
+            "LendingProtocol",
+            "ConfidentialTransfer",
+            "Sponsor",
+            "ConfidentialMPTKeyRotation",
+            "Cosign"
+          ],
+          "unsupportedAmendments": [],
+          "definitionsMatch": false
+        },
         "wasm-devnet": {
-          "txSupported": 75,
+          "txSupported": 67,
           "txTotal": 75,
-          "missingTx": [],
-          "leSupported": 30,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 27,
           "leTotal": 30,
-          "missingLe": [],
-          "fieldsSupported": 313,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 294,
           "fieldsTotal": 350,
           "missingFields": [
             "Hooks",
+            "XChainCreateAccountAttestationCollectionElement",
             "Hook",
+            "IssuingChainDoor",
             "HookAccount",
-            "GasPrice",
             "ExtensionSizeLimit",
             "ExtensionComputeLimit",
             "MutableFlags",
@@ -374,32 +460,50 @@
             "HookSetTxnID",
             "HookNamespace",
             "HookHash",
+            "MinAccountCreateAmount",
             "HookStateKey",
+            "SignatureReward",
+            "LockingChainIssue",
             "HookReturnString",
             "HookStateData",
             "HookParameterValue",
+            "IssuingChainIssue",
+            "XChainBridge",
             "HookParameterName",
             "HookApiVersion",
             "HookReturnCode",
+            "XChainClaimAttestationCollectionElement",
             "HookDefinition",
+            "XChainClaimAttestations",
             "HookEmitCount",
             "HookOn",
             "HookStateCount",
-            "GasUsed",
+            "XChainClaimProofSig",
             "ComputationAllowance",
             "HookExecutions",
             "HookExecutionIndex",
             "HookInstructionCount",
             "EmitGeneration",
+            "XChainCreateAccountProofSig",
             "HookParameter",
+            "XChainCreateAccountAttestations",
+            "AttestationSignerAccount",
+            "OtherChainSource",
             "HookResult",
             "EmittedTxn",
             "HookParameters",
+            "WasLockingChainSend",
             "HookExecution",
             "HookGrants",
             "HookGrant",
+            "XChainAccountClaimCount",
+            "OtherChainDestination",
             "HookStateChangeCount",
-            "WasmReturnCode"
+            "AttestationRewardAccount",
+            "WasmReturnCode",
+            "XChainClaimID",
+            "LockingChainDoor",
+            "XChainAccountCreateCount"
           ],
           "resultsSupported": 187,
           "resultsTotal": 192,
@@ -942,7 +1046,7 @@
       "repoInfo": {
         "stars": 249,
         "openIssues": 161,
-        "pushedAt": "2026-12-11T06:03:36Z",
+        "pushedAt": "2026-12-14T20:42:20Z",
         "license": "ISC",
         "description": "A Python library to interact with the XRP Ledger (XRPL) blockchain",
         "defaultBranch": "main",
@@ -1669,7 +1773,7 @@
       "official": true,
       "tagPrefix": "v",
       "definitionsUrl": "https://github.com/XRPLF/xrpl4j/blob/HEAD/xrpl4j-core/src/main/resources/definitions.json",
-      "definitionsHash": "D5E349233598CAF872E94A0CE4FFEF6D41186EB2A486DAD53347428ECF5AEADE",
+      "definitionsHash": "A5D257C918158EEE88B01B34BA652ABC0EAEBE28636AF7780E7AAB896B4A25A6",
       "txTypes": [
         "AMMBid",
         "AMMClawback",
@@ -1688,7 +1792,9 @@
         "ConfidentialMPTClawback",
         "ConfidentialMPTConvert",
         "ConfidentialMPTConvertBack",
+        "ConfidentialMPTHolderKeyUpdate",
         "ConfidentialMPTMergeInbox",
+        "ConfidentialMPTMirrorUpdate",
         "ConfidentialMPTSend",
         "CredentialAccept",
         "CredentialCreate",
@@ -1737,6 +1843,8 @@
         "SponsorshipSet",
         "SponsorshipTransfer",
         "TicketCreate",
+        "TransactionProposalCancel",
+        "TransactionProposalCreate",
         "TrustSet",
         "UNLModify",
         "VaultClawback",
@@ -1744,54 +1852,79 @@
         "VaultDelete",
         "VaultDeposit",
         "VaultSet",
-        "VaultWithdraw",
-        "XChainAccountCreateCommit",
-        "XChainAddAccountCreateAttestation",
-        "XChainAddClaimAttestation",
-        "XChainClaim",
-        "XChainCommit",
-        "XChainCreateBridge",
-        "XChainCreateClaimID",
-        "XChainModifyBridge"
+        "VaultWithdraw"
       ],
       "extraTx": [],
       "counts": {
-        "tx": 82,
-        "le": 31,
-        "fields": 385,
-        "results": 195
+        "tx": 78,
+        "le": 29,
+        "fields": 355,
+        "results": 203
       },
       "version": {
-        "version": "7.0.0-rc.6",
-        "date": "2026-11-30",
+        "version": "7.0.0-rc.7",
+        "date": "2026-12-15",
         "url": "https://central.sonatype.com/artifact/org.xrpl/xrpl4j-core"
       },
       "repoInfo": {
         "stars": 136,
-        "openIssues": 130,
-        "pushedAt": "2026-12-11T22:22:13Z",
+        "openIssues": 127,
+        "pushedAt": "2026-12-15T02:10:22Z",
         "license": "ISC",
         "description": "A 100% Java implementation to interact with the XRP Ledger.",
         "defaultBranch": "main",
         "archived": false
       },
       "lastCommit": {
-        "sha": "a7046151",
-        "date": "2026-12-11T22:14:41Z",
-        "message": "fix: derive secp256k1 keys with constant-time scalar multiplication (#903)"
+        "sha": "e2fbca5d",
+        "date": "2026-12-15T01:02:57Z",
+        "message": "fix!: throw IllegalArgumentException instead of Error in the binary codec (#922)"
       },
       "perNetwork": {
         "amm-devnet": {
-          "txSupported": 82,
+          "txSupported": 74,
           "txTotal": 82,
-          "missingTx": [],
-          "leSupported": 31,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 28,
           "leTotal": 31,
-          "missingLe": [],
-          "fieldsSupported": 356,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 336,
           "fieldsTotal": 357,
           "missingFields": [
-            "ContractResult"
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
           ],
           "resultsSupported": 195,
           "resultsTotal": 195,
@@ -1799,7 +1932,6 @@
           "supportedAmendments": [
             "AMMClawback",
             "AMM",
-            "XChainBridge",
             "DID",
             "PriceOracle",
             "fixNFTokenPageLinks",
@@ -1814,59 +1946,71 @@
             "ConfidentialTransfer",
             "Sponsor"
           ],
-          "unsupportedAmendments": [],
+          "unsupportedAmendments": [
+            {
+              "name": "XChainBridge",
+              "missing": [
+                "XChainCreateClaimID",
+                "XChainCommit",
+                "XChainClaim",
+                "XChainAccountCreateCommit",
+                "XChainAddClaimAttestation",
+                "XChainAddAccountCreateAttestation",
+                "XChainModifyBridge",
+                "XChainCreateBridge"
+              ]
+            }
+          ],
           "definitionsMatch": false
         },
         "devnet": {
-          "txSupported": 82,
+          "txSupported": 78,
           "txTotal": 86,
           "missingTx": [
-            "ConfidentialMPTHolderKeyUpdate",
-            "ConfidentialMPTMirrorUpdate",
-            "TransactionProposalCancel",
-            "TransactionProposalCreate"
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
           ],
-          "leSupported": 31,
+          "leSupported": 29,
           "leTotal": 32,
           "missingLe": [
-            "TransactionProposal"
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
           ],
-          "fieldsSupported": 356,
+          "fieldsSupported": 355,
           "fieldsTotal": 376,
           "missingFields": [
-            "IssuerKeyEpoch",
-            "AuditorKeyEpoch",
-            "IssuerKeyMirrorEpoch",
-            "AuditorKeyMirrorEpoch",
-            "GasLimit",
-            "BytecodeSizeLimit",
-            "GasPrice",
-            "Gas",
-            "GasUsed",
-            "ProposalID",
-            "Bytecode",
-            "RecoveryKey",
-            "InitialIssuerEncryptionKey",
-            "IssuerMirrorEncryptionKey",
-            "SigningFor",
-            "YieldUnrealized",
-            "AssetsDeployed",
-            "VMReturnCode",
-            "ProposedTransaction",
-            "ContractResult"
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
           ],
-          "resultsSupported": 195,
+          "resultsSupported": 203,
           "resultsTotal": 203,
-          "missingResults": [
-            "tecBYTECODE_REJECTED",
-            "tecOUT_OF_GAS",
-            "tefBYTECODE_NOT_INCLUDED",
-            "tefEXCEEDS_LIMIT",
-            "tefNO_BYTECODE",
-            "tefTEMP_DISABLED",
-            "temINVALID_BYTECODE",
-            "terTICKET_RESERVED"
-          ],
+          "missingResults": [],
           "supportedAmendments": [
             "AMMClawback",
             "DID",
@@ -1881,37 +2025,57 @@
             "BatchV1_1",
             "LendingProtocol",
             "ConfidentialTransfer",
-            "Sponsor"
+            "Sponsor",
+            "ConfidentialMPTKeyRotation",
+            "Cosign"
           ],
-          "unsupportedAmendments": [
-            {
-              "name": "ConfidentialMPTKeyRotation",
-              "missing": [
-                "ConfidentialMPTMirrorUpdate",
-                "ConfidentialMPTHolderKeyUpdate"
-              ]
-            },
-            {
-              "name": "Cosign",
-              "missing": [
-                "TransactionProposalCreate",
-                "TransactionProposalCancel"
-              ]
-            }
-          ],
+          "unsupportedAmendments": [],
           "definitionsMatch": false
         },
         "mainnet": {
-          "txSupported": 82,
+          "txSupported": 74,
           "txTotal": 82,
-          "missingTx": [],
-          "leSupported": 31,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 28,
           "leTotal": 31,
-          "missingLe": [],
-          "fieldsSupported": 356,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 336,
           "fieldsTotal": 357,
           "missingFields": [
-            "ContractResult"
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
           ],
           "resultsSupported": 195,
           "resultsTotal": 195,
@@ -1919,76 +2083,6 @@
           "supportedAmendments": [
             "AMMClawback",
             "AMM",
-            "XChainBridge",
-            "DID",
-            "PriceOracle",
-            "fixNFTokenPageLinks",
-            "MPTokensV1",
-            "Credentials",
-            "DynamicNFT",
-            "PermissionedDomains",
-            "PermissionDelegationV1_1",
-            "SingleAssetVault",
-            "BatchV1_1",
-            "LendingProtocol",
-            "ConfidentialTransfer",
-            "Sponsor"
-          ],
-          "unsupportedAmendments": [],
-          "definitionsMatch": false
-        },
-        "testnet": {
-          "txSupported": 82,
-          "txTotal": 86,
-          "missingTx": [
-            "ConfidentialMPTHolderKeyUpdate",
-            "ConfidentialMPTMirrorUpdate",
-            "TransactionProposalCancel",
-            "TransactionProposalCreate"
-          ],
-          "leSupported": 31,
-          "leTotal": 32,
-          "missingLe": [
-            "TransactionProposal"
-          ],
-          "fieldsSupported": 356,
-          "fieldsTotal": 376,
-          "missingFields": [
-            "IssuerKeyEpoch",
-            "AuditorKeyEpoch",
-            "IssuerKeyMirrorEpoch",
-            "AuditorKeyMirrorEpoch",
-            "GasLimit",
-            "BytecodeSizeLimit",
-            "GasPrice",
-            "Gas",
-            "GasUsed",
-            "ProposalID",
-            "Bytecode",
-            "RecoveryKey",
-            "InitialIssuerEncryptionKey",
-            "IssuerMirrorEncryptionKey",
-            "SigningFor",
-            "YieldUnrealized",
-            "AssetsDeployed",
-            "VMReturnCode",
-            "ProposedTransaction",
-            "ContractResult"
-          ],
-          "resultsSupported": 195,
-          "resultsTotal": 203,
-          "missingResults": [
-            "tecBYTECODE_REJECTED",
-            "tecOUT_OF_GAS",
-            "tefBYTECODE_NOT_INCLUDED",
-            "tefEXCEEDS_LIMIT",
-            "tefNO_BYTECODE",
-            "tefTEMP_DISABLED",
-            "temINVALID_BYTECODE",
-            "terTICKET_RESERVED"
-          ],
-          "supportedAmendments": [
-            "AMMClawback",
             "DID",
             "PriceOracle",
             "fixNFTokenPageLinks",
@@ -2005,40 +2099,169 @@
           ],
           "unsupportedAmendments": [
             {
-              "name": "ConfidentialMPTKeyRotation",
+              "name": "XChainBridge",
               "missing": [
-                "ConfidentialMPTMirrorUpdate",
-                "ConfidentialMPTHolderKeyUpdate"
-              ]
-            },
-            {
-              "name": "Cosign",
-              "missing": [
-                "TransactionProposalCreate",
-                "TransactionProposalCancel"
+                "XChainCreateClaimID",
+                "XChainCommit",
+                "XChainClaim",
+                "XChainAccountCreateCommit",
+                "XChainAddClaimAttestation",
+                "XChainAddAccountCreateAttestation",
+                "XChainModifyBridge",
+                "XChainCreateBridge"
               ]
             }
           ],
           "definitionsMatch": false
         },
+        "testnet": {
+          "txSupported": 78,
+          "txTotal": 86,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 29,
+          "leTotal": 32,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 355,
+          "fieldsTotal": 376,
+          "missingFields": [
+            "XChainClaimID",
+            "XChainAccountCreateCount",
+            "XChainAccountClaimCount",
+            "SignatureReward",
+            "MinAccountCreateAmount",
+            "OtherChainSource",
+            "OtherChainDestination",
+            "AttestationSignerAccount",
+            "AttestationRewardAccount",
+            "LockingChainDoor",
+            "IssuingChainDoor",
+            "XChainClaimProofSig",
+            "XChainCreateAccountProofSig",
+            "XChainClaimAttestationCollectionElement",
+            "XChainCreateAccountAttestationCollectionElement",
+            "XChainClaimAttestations",
+            "XChainCreateAccountAttestations",
+            "WasLockingChainSend",
+            "LockingChainIssue",
+            "IssuingChainIssue",
+            "XChainBridge"
+          ],
+          "resultsSupported": 203,
+          "resultsTotal": 203,
+          "missingResults": [],
+          "supportedAmendments": [
+            "AMMClawback",
+            "DID",
+            "PriceOracle",
+            "fixNFTokenPageLinks",
+            "MPTokensV1",
+            "Credentials",
+            "DynamicNFT",
+            "PermissionedDomains",
+            "PermissionDelegationV1_1",
+            "SingleAssetVault",
+            "BatchV1_1",
+            "LendingProtocol",
+            "ConfidentialTransfer",
+            "Sponsor",
+            "ConfidentialMPTKeyRotation",
+            "Cosign"
+          ],
+          "unsupportedAmendments": [],
+          "definitionsMatch": false
+        },
         "wasm-devnet": {
-          "txSupported": 75,
+          "txSupported": 67,
           "txTotal": 75,
-          "missingTx": [],
-          "leSupported": 30,
+          "missingTx": [
+            "XChainAccountCreateCommit",
+            "XChainAddAccountCreateAttestation",
+            "XChainAddClaimAttestation",
+            "XChainClaim",
+            "XChainCommit",
+            "XChainCreateBridge",
+            "XChainCreateClaimID",
+            "XChainModifyBridge"
+          ],
+          "leSupported": 27,
           "leTotal": 30,
-          "missingLe": [],
-          "fieldsSupported": 342,
+          "missingLe": [
+            "Bridge",
+            "XChainOwnedClaimID",
+            "XChainOwnedCreateAccountClaimID"
+          ],
+          "fieldsSupported": 294,
           "fieldsTotal": 350,
           "missingFields": [
-            "GasPrice",
+            "Hooks",
+            "XChainCreateAccountAttestationCollectionElement",
+            "Hook",
+            "IssuingChainDoor",
+            "HookAccount",
             "ExtensionSizeLimit",
             "ExtensionComputeLimit",
             "MutableFlags",
             "FinishFunction",
-            "GasUsed",
+            "HookSetTxnID",
+            "HookNamespace",
+            "HookHash",
+            "MinAccountCreateAmount",
+            "HookStateKey",
+            "SignatureReward",
+            "LockingChainIssue",
+            "HookReturnString",
+            "HookStateData",
+            "HookParameterValue",
+            "IssuingChainIssue",
+            "XChainBridge",
+            "HookParameterName",
+            "HookApiVersion",
+            "HookReturnCode",
+            "XChainClaimAttestationCollectionElement",
+            "HookDefinition",
+            "XChainClaimAttestations",
+            "HookEmitCount",
+            "HookOn",
+            "HookStateCount",
+            "XChainClaimProofSig",
             "ComputationAllowance",
-            "WasmReturnCode"
+            "HookExecutions",
+            "HookExecutionIndex",
+            "HookInstructionCount",
+            "EmitGeneration",
+            "XChainCreateAccountProofSig",
+            "HookParameter",
+            "XChainCreateAccountAttestations",
+            "AttestationSignerAccount",
+            "OtherChainSource",
+            "HookResult",
+            "EmittedTxn",
+            "HookParameters",
+            "WasLockingChainSend",
+            "HookExecution",
+            "HookGrants",
+            "HookGrant",
+            "XChainAccountClaimCount",
+            "OtherChainDestination",
+            "HookStateChangeCount",
+            "AttestationRewardAccount",
+            "WasmReturnCode",
+            "XChainClaimID",
+            "LockingChainDoor",
+            "XChainAccountCreateCount"
           ],
           "resultsSupported": 187,
           "resultsTotal": 192,
@@ -3126,7 +3349,7 @@
       "official": true,
       "tagPrefix": "v",
       "definitionsUrl": "https://github.com/XRPLF/xrpl-go/blob/HEAD/binary-codec/definitions/definitions.json",
-      "definitionsHash": "0F89957938A9185335A2ACD799EDDF3965F349E2E482A0CDD97094A1E4DB9FE7",
+      "definitionsHash": "E4538EC5BCAC8A5811C7DB7311A426E108C6545E7481652DE8F2A8FDC7425191",
       "txTypes": [
         "AMMBid",
         "AMMClawback",
@@ -3145,7 +3368,9 @@
         "ConfidentialMPTClawback",
         "ConfidentialMPTConvert",
         "ConfidentialMPTConvertBack",
+        "ConfidentialMPTHolderKeyUpdate",
         "ConfidentialMPTMergeInbox",
+        "ConfidentialMPTMirrorUpdate",
         "ConfidentialMPTSend",
         "CredentialAccept",
         "CredentialCreate",
@@ -3194,6 +3419,8 @@
         "SponsorshipSet",
         "SponsorshipTransfer",
         "TicketCreate",
+        "TransactionProposalCancel",
+        "TransactionProposalCreate",
         "TrustSet",
         "UNLModify",
         "VaultClawback",
@@ -3213,10 +3440,10 @@
       ],
       "extraTx": [],
       "counts": {
-        "tx": 82,
-        "le": 31,
-        "fields": 361,
-        "results": 195
+        "tx": 86,
+        "le": 32,
+        "fields": 376,
+        "results": 203
       },
       "version": {
         "version": "0.3.1",
@@ -3224,17 +3451,17 @@
       },
       "repoInfo": {
         "stars": 25,
-        "openIssues": 33,
-        "pushedAt": "2026-12-14T08:46:57Z",
+        "openIssues": 14,
+        "pushedAt": "2026-12-14T22:27:43Z",
         "license": "MIT",
         "description": "The xrpl-go library provides a Go implementation for interacting with the XRP Ledger.",
         "defaultBranch": "main",
         "archived": false
       },
       "lastCommit": {
-        "sha": "20031c44",
-        "date": "2026-12-11T11:52:50Z",
-        "message": "ci: use xrplf/xrpld 3.5.0 image for localnet (#522)"
+        "sha": "370fd08d",
+        "date": "2026-12-14T17:10:14Z",
+        "message": "refactor(transaction)!: validate typed inner Batch transactions (#525)"
       },
       "perNetwork": {
         "amm-devnet": {
@@ -3272,50 +3499,18 @@
           "definitionsMatch": false
         },
         "devnet": {
-          "txSupported": 82,
+          "txSupported": 86,
           "txTotal": 86,
-          "missingTx": [
-            "ConfidentialMPTHolderKeyUpdate",
-            "ConfidentialMPTMirrorUpdate",
-            "TransactionProposalCancel",
-            "TransactionProposalCreate"
-          ],
-          "leSupported": 31,
+          "missingTx": [],
+          "leSupported": 32,
           "leTotal": 32,
-          "missingLe": [
-            "TransactionProposal"
-          ],
-          "fieldsSupported": 361,
+          "missingLe": [],
+          "fieldsSupported": 376,
           "fieldsTotal": 376,
-          "missingFields": [
-            "GasLimit",
-            "BytecodeSizeLimit",
-            "GasPrice",
-            "Gas",
-            "GasUsed",
-            "ProposalID",
-            "Bytecode",
-            "RecoveryKey",
-            "InitialIssuerEncryptionKey",
-            "IssuerMirrorEncryptionKey",
-            "SigningFor",
-            "YieldUnrealized",
-            "AssetsDeployed",
-            "VMReturnCode",
-            "ProposedTransaction"
-          ],
-          "resultsSupported": 195,
+          "missingFields": [],
+          "resultsSupported": 203,
           "resultsTotal": 203,
-          "missingResults": [
-            "tecBYTECODE_REJECTED",
-            "tecOUT_OF_GAS",
-            "tefBYTECODE_NOT_INCLUDED",
-            "tefEXCEEDS_LIMIT",
-            "tefNO_BYTECODE",
-            "tefTEMP_DISABLED",
-            "temINVALID_BYTECODE",
-            "terTICKET_RESERVED"
-          ],
+          "missingResults": [],
           "supportedAmendments": [
             "AMMClawback",
             "DID",
@@ -3330,25 +3525,12 @@
             "BatchV1_1",
             "LendingProtocol",
             "ConfidentialTransfer",
-            "Sponsor"
+            "Sponsor",
+            "ConfidentialMPTKeyRotation",
+            "Cosign"
           ],
-          "unsupportedAmendments": [
-            {
-              "name": "ConfidentialMPTKeyRotation",
-              "missing": [
-                "ConfidentialMPTMirrorUpdate",
-                "ConfidentialMPTHolderKeyUpdate"
-              ]
-            },
-            {
-              "name": "Cosign",
-              "missing": [
-                "TransactionProposalCreate",
-                "TransactionProposalCancel"
-              ]
-            }
-          ],
-          "definitionsMatch": false
+          "unsupportedAmendments": [],
+          "definitionsMatch": true
         },
         "mainnet": {
           "txSupported": 82,
@@ -3385,50 +3567,18 @@
           "definitionsMatch": false
         },
         "testnet": {
-          "txSupported": 82,
+          "txSupported": 86,
           "txTotal": 86,
-          "missingTx": [
-            "ConfidentialMPTHolderKeyUpdate",
-            "ConfidentialMPTMirrorUpdate",
-            "TransactionProposalCancel",
-            "TransactionProposalCreate"
-          ],
-          "leSupported": 31,
+          "missingTx": [],
+          "leSupported": 32,
           "leTotal": 32,
-          "missingLe": [
-            "TransactionProposal"
-          ],
-          "fieldsSupported": 361,
+          "missingLe": [],
+          "fieldsSupported": 376,
           "fieldsTotal": 376,
-          "missingFields": [
-            "GasLimit",
-            "BytecodeSizeLimit",
-            "GasPrice",
-            "Gas",
-            "GasUsed",
-            "ProposalID",
-            "Bytecode",
-            "RecoveryKey",
-            "InitialIssuerEncryptionKey",
-            "IssuerMirrorEncryptionKey",
-            "SigningFor",
-            "YieldUnrealized",
-            "AssetsDeployed",
-            "VMReturnCode",
-            "ProposedTransaction"
-          ],
-          "resultsSupported": 195,
+          "missingFields": [],
+          "resultsSupported": 203,
           "resultsTotal": 203,
-          "missingResults": [
-            "tecBYTECODE_REJECTED",
-            "tecOUT_OF_GAS",
-            "tefBYTECODE_NOT_INCLUDED",
-            "tefEXCEEDS_LIMIT",
-            "tefNO_BYTECODE",
-            "tefTEMP_DISABLED",
-            "temINVALID_BYTECODE",
-            "terTICKET_RESERVED"
-          ],
+          "missingResults": [],
           "supportedAmendments": [
             "AMMClawback",
             "DID",
@@ -3443,25 +3593,12 @@
             "BatchV1_1",
             "LendingProtocol",
             "ConfidentialTransfer",
-            "Sponsor"
+            "Sponsor",
+            "ConfidentialMPTKeyRotation",
+            "Cosign"
           ],
-          "unsupportedAmendments": [
-            {
-              "name": "ConfidentialMPTKeyRotation",
-              "missing": [
-                "ConfidentialMPTMirrorUpdate",
-                "ConfidentialMPTHolderKeyUpdate"
-              ]
-            },
-            {
-              "name": "Cosign",
-              "missing": [
-                "TransactionProposalCreate",
-                "TransactionProposalCancel"
-              ]
-            }
-          ],
-          "definitionsMatch": false
+          "unsupportedAmendments": [],
+          "definitionsMatch": true
         },
         "wasm-devnet": {
           "txSupported": 75,
@@ -3470,13 +3607,12 @@
           "leSupported": 30,
           "leTotal": 30,
           "missingLe": [],
-          "fieldsSupported": 313,
+          "fieldsSupported": 315,
           "fieldsTotal": 350,
           "missingFields": [
             "Hooks",
             "Hook",
             "HookAccount",
-            "GasPrice",
             "ExtensionSizeLimit",
             "ExtensionComputeLimit",
             "MutableFlags",
@@ -3495,7 +3631,6 @@
             "HookEmitCount",
             "HookOn",
             "HookStateCount",
-            "GasUsed",
             "ComputationAllowance",
             "HookExecutions",
             "HookExecutionIndex",
@@ -4862,17 +4997,17 @@
       },
       "repoInfo": {
         "stars": 11,
-        "openIssues": 2,
-        "pushedAt": "2026-12-14T08:47:45Z",
+        "openIssues": 1,
+        "pushedAt": "2026-12-14T10:04:23Z",
         "license": "MIT",
         "description": "A PHP library to interact with the XRP Ledger (XRPL) blockchain",
         "defaultBranch": "main",
         "archived": false
       },
       "lastCommit": {
-        "sha": "f4d3163a",
-        "date": "2026-12-14T08:47:45Z",
-        "message": "Merge pull request #133 from AlexanderBuzz/fix/missing-response-fields"
+        "sha": "57367275",
+        "date": "2026-12-14T10:04:18Z",
+        "message": "Merge pull request #132 from AlexanderBuzz/build/release-tag-github-urls"
       },
       "perNetwork": {
         "amm-devnet": {
