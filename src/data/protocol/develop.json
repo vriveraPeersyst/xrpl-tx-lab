@@ -1,10 +1,10 @@
 {
   "source": {
-    "commit": "40c4cec9fb5ad8e8a24c3b7e1832b8c7008cd638",
-    "commitDate": "2026-12-14T20:38:36Z",
+    "commit": "bc1be40e78668c36202aa44b5bd1f11e711be745",
+    "commitDate": "2026-12-15T17:43:15Z",
     "branch": "develop",
     "repo": "https://github.com/XRPLF/rippled",
-    "extractedAt": "2026-12-15T09:00:22.653Z"
+    "extractedAt": "2026-12-16T09:00:22.426Z"
   },
   "transactions": [
     {
@@ -3581,7 +3581,7 @@
         "headerFile": "include/xrpl/tx/transactors/account/AccountDelete.h",
         "functions": {
           "checkExtraFeatures": {
-            "line": 40,
+            "line": 41,
             "ter": [],
             "features": [
               "featureCredentials"
@@ -3592,7 +3592,7 @@
             ]
           },
           "preflight": {
-            "line": 46,
+            "line": 47,
             "ter": [
               "temDST_IS_SRC",
               "tesSUCCESS"
@@ -3605,7 +3605,7 @@
             ]
           },
           "calculateBaseFee": {
-            "line": 61,
+            "line": 62,
             "ter": [
               "tefBAD_LEDGER",
               "tesSUCCESS"
@@ -3615,10 +3615,11 @@
             "fields": []
           },
           "preclaim": {
-            "line": 223,
+            "line": 224,
             "ter": [
               "tecDST_TAG_NEEDED",
               "tecHAS_OBLIGATIONS",
+              "tecINTERNAL",
               "tecNO_DST",
               "tecNO_PERMISSION",
               "tecNO_SPONSOR_PERMISSION",
@@ -3628,7 +3629,9 @@
               "terNO_ACCOUNT",
               "tesSUCCESS"
             ],
-            "features": [],
+            "features": [
+              "fixCleanup3_6_0"
+            ],
             "flags": [
               "lsfDepositAuth",
               "lsfRequireDestTag"
@@ -3649,7 +3652,7 @@
             ]
           },
           "doApply": {
-            "line": 349,
+            "line": 373,
             "ter": [
               "tecHAS_OBLIGATIONS",
               "tefBAD_LEDGER",
@@ -3669,14 +3672,14 @@
             ]
           },
           "visitInvariantEntry": {
-            "line": 453,
+            "line": 477,
             "ter": [],
             "features": [],
             "flags": [],
             "fields": []
           },
           "finalizeInvariants": {
-            "line": 459,
+            "line": 483,
             "ter": [],
             "features": [],
             "flags": [],
@@ -3686,6 +3689,7 @@
         "allTer": [
           "tecDST_TAG_NEEDED",
           "tecHAS_OBLIGATIONS",
+          "tecINTERNAL",
           "tecNO_DST",
           "tecNO_PERMISSION",
           "tecNO_SPONSOR_PERMISSION",
@@ -3698,7 +3702,8 @@
           "tesSUCCESS"
         ],
         "allFeatures": [
-          "featureCredentials"
+          "featureCredentials",
+          "fixCleanup3_6_0"
         ],
         "allFlags": [
           "lsfDepositAuth",
@@ -3720,7 +3725,7 @@
           "SponsoringAccountCount",
           "SponsoringOwnerCount"
         ],
-        "lines": 471,
+        "lines": 495,
         "ownerReserveFee": true,
         "customBaseFee": true,
         "ownerCountCalls": []
@@ -15094,53 +15099,7 @@
       "name": "NFTokenOffer",
       "rpcName": "nft_offer",
       "doc": "A ledger object which identifies an offer to buy or sell an NFT. \\sa keylet::nftokenOffer",
-      "fields": [
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "NFTokenID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Amount",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "NFTokenOfferNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Destination",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Expiration",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltCHECK",
@@ -15149,68 +15108,7 @@
       "name": "Check",
       "rpcName": "check",
       "doc": "A ledger object which describes a check. \\sa keylet::check",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Destination",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SendMax",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Expiration",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "InvoiceID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "SourceTag",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationTag",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltDID",
@@ -15219,43 +15117,7 @@
       "name": "DID",
       "rpcName": "did",
       "doc": "The ledger object which tracks the DID. \\sa keylet::did",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "DIDDocument",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "URI",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Data",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltNEGATIVE_UNL",
@@ -15264,33 +15126,7 @@
       "name": "NegativeUNL",
       "rpcName": "nunl",
       "doc": "The ledger object which tracks the current negative UNL state. \\note This is a singleton: only one such object exists in the ledger. \\sa keylet::negativeUNL",
-      "fields": [
-        {
-          "name": "DisabledValidators",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ValidatorToDisable",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ValidatorToReEnable",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltNFTOKEN_PAGE",
@@ -15299,33 +15135,7 @@
       "name": "NFTokenPage",
       "rpcName": "nft_page",
       "doc": "A ledger object which contains a list of NFTs \\sa keylet::nftokenPageMin, keylet::nftokenPageMax, keylet::nftokenPage",
-      "fields": [
-        {
-          "name": "PreviousPageMin",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "NextPageMin",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "NFTokens",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltSIGNER_LIST",
@@ -15334,43 +15144,7 @@
       "name": "SignerList",
       "rpcName": "signer_list",
       "doc": "A ledger object which contains a signer list for an account. \\sa keylet::signerList",
-      "fields": [
-        {
-          "name": "Owner",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SignerQuorum",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SignerEntries",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SignerListID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltTICKET",
@@ -15379,33 +15153,7 @@
       "name": "Ticket",
       "rpcName": "ticket",
       "doc": "A ledger object which describes a ticket. \\sa keylet::ticket",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "TicketSequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltACCOUNT_ROOT",
@@ -15414,138 +15162,7 @@
       "name": "AccountRoot",
       "rpcName": "account",
       "doc": "A ledger object which describes an account. \\sa keylet::account",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Balance",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerCount",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "AccountTxnID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "RegularKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "EmailHash",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "WalletLocator",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "WalletSize",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "MessageKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TransferRate",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Domain",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TickSize",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TicketCount",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "NFTokenMinter",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "MintedNFTokens",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "BurnedNFTokens",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "FirstNFTokenSequence",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "SponsoredOwnerCount",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "SponsoringOwnerCount",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "SponsoringAccountCount",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "AMMID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "VaultID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanBrokerID",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltDIR_NODE",
@@ -15554,88 +15171,7 @@
       "name": "DirectoryNode",
       "rpcName": "directory",
       "doc": "A ledger object which contains a list of object identifiers. \\sa keylet::page, keylet::quality, keylet::book, keylet::next and keylet::ownerDir",
-      "fields": [
-        {
-          "name": "Owner",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerPaysCurrency",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerPaysIssuer",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerPaysMPT",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerGetsCurrency",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerGetsIssuer",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerGetsMPT",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ExchangeRate",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Indexes",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "RootIndex",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "IndexNext",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IndexPrevious",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "NFTokenID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "DomainID",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltAMENDMENTS",
@@ -15644,28 +15180,7 @@
       "name": "Amendments",
       "rpcName": "amendments",
       "doc": "The ledger object which lists details about amendments on the network. \\note This is a singleton: only one such object exists in the ledger. \\sa keylet::amendments",
-      "fields": [
-        {
-          "name": "Amendments",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Majorities",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltLEDGER_HASHES",
@@ -15674,23 +15189,7 @@
       "name": "LedgerHashes",
       "rpcName": "hashes",
       "doc": "A ledger object that contains a list of ledger hashes. This type is used to store the ledger hashes which the protocol uses to implement skip lists that allow for efficient backwards (and, in theory, forward) forward iteration across large ledger ranges. \\sa keylet::skip",
-      "fields": [
-        {
-          "name": "FirstLedgerSequence",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "LastLedgerSequence",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Hashes",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltOFFER",
@@ -15699,68 +15198,7 @@
       "name": "Offer",
       "rpcName": "offer",
       "doc": "A ledger object which describes an offer on the DEX. \\sa keylet::offer",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerPays",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "TakerGets",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "BookDirectory",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "BookNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Expiration",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "DomainID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "AdditionalBooks",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltDEPOSIT_PREAUTH",
@@ -15769,38 +15207,7 @@
       "name": "DepositPreauth",
       "rpcName": "deposit_preauth",
       "doc": "A ledger object which describes a deposit pre-authorization. \\sa keylet::depositPreauth",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Authorize",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "AuthorizeCredentials",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ],
+      "fields": [],
       "duplicateOf": "see rippled"
     },
     {
@@ -15810,73 +15217,7 @@
       "name": "RippleState",
       "rpcName": "state",
       "doc": "A ledger object which describes a bidirectional trust line. @note Per Vinnie Falco this should be renamed to ltTRUST_LINE \\sa keylet::trustLine",
-      "fields": [
-        {
-          "name": "Balance",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LowLimit",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "HighLimit",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LowNode",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "LowQualityIn",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "LowQualityOut",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "HighNode",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "HighQualityIn",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "HighQualityOut",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "HighSponsor",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "LowSponsor",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltFEE_SETTINGS",
@@ -15885,68 +15226,7 @@
       "name": "FeeSettings",
       "rpcName": "fee",
       "doc": "The ledger object which lists the network's fee settings. \\note This is a singleton: only one such object exists in the ledger. \\sa keylet::feeSettings",
-      "fields": [
-        {
-          "name": "BaseFee",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ReferenceFeeUnits",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ReserveBase",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ReserveIncrement",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "BaseFeeDrops",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ReserveBaseDrops",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ReserveIncrementDrops",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "GasLimit",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "BytecodeSizeLimit",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "GasPrice",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltESCROW",
@@ -15955,93 +15235,7 @@
       "name": "Escrow",
       "rpcName": "escrow",
       "doc": "A ledger object describing a single escrow. \\sa keylet::escrow",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Destination",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Amount",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Condition",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "CancelAfter",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "FinishAfter",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Bytecode",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Data",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "SourceTag",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationTag",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationNode",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "TransferRate",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerNode",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltPAYCHAN",
@@ -16050,83 +15244,7 @@
       "name": "PayChannel",
       "rpcName": "payment_channel",
       "doc": "A ledger object describing a single unidirectional XRP payment channel. \\sa keylet::payChannel",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Destination",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Amount",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Balance",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PublicKey",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SettleDelay",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Expiration",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "CancelAfter",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "SourceTag",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationTag",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationNode",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltAMM",
@@ -16135,58 +15253,7 @@
       "name": "AMM",
       "rpcName": "amm",
       "doc": "The ledger object which tracks the AMM. \\sa keylet::amm",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "TradingFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "VoteSlots",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "AuctionSlot",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "LPTokenBalance",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Asset",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Asset2",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltMPTOKEN_ISSUANCE",
@@ -16195,108 +15262,7 @@
       "name": "MPTokenIssuance",
       "rpcName": "mpt_issuance",
       "doc": "A ledger object which tracks MPTokenIssuance \\sa keylet::mptokenIssuance",
-      "fields": [
-        {
-          "name": "Issuer",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "TransferFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "AssetScale",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "MaximumAmount",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OutstandingAmount",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LockedAmount",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "MPTokenMetadata",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "DomainID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ImmutableFlags",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "ReferenceHolding",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerEncryptionKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "AuditorEncryptionKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerKeyEpoch",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "AuditorKeyEpoch",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "InitialIssuerEncryptionKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ConfidentialOutstandingAmount",
-          "optionality": "default",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltMPTOKEN",
@@ -16305,93 +15271,7 @@
       "name": "MPToken",
       "rpcName": "mptoken",
       "doc": "A ledger object which tracks MPToken \\sa keylet::mptoken",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "MPTokenIssuanceID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "MPTAmount",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LockedAmount",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "ConfidentialBalanceInbox",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ConfidentialBalanceSpending",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "ConfidentialBalanceVersion",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerEncryptedBalance",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "AuditorEncryptedBalance",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerKeyMirrorEpoch",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "AuditorKeyMirrorEpoch",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerMirrorEncryptionKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "HolderEncryptionKey",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "RecoveryKey",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltORACLE",
@@ -16400,58 +15280,7 @@
       "name": "Oracle",
       "rpcName": "oracle",
       "doc": "A ledger object which tracks Oracle \\sa keylet::oracle",
-      "fields": [
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OracleDocumentID",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Provider",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PriceDataSeries",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "AssetClass",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LastUpdateTime",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "URI",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltCREDENTIAL",
@@ -16460,53 +15289,7 @@
       "name": "Credential",
       "rpcName": "credential",
       "doc": "A ledger object which tracks Credential \\sa keylet::credential",
-      "fields": [
-        {
-          "name": "Subject",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Issuer",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "CredentialType",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Expiration",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "URI",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "IssuerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SubjectNode",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltPERMISSIONED_DOMAIN",
@@ -16515,38 +15298,7 @@
       "name": "PermissionedDomain",
       "rpcName": "permissioned_domain",
       "doc": "A ledger object which tracks PermissionedDomain \\sa keylet::permissionedDomain",
-      "fields": [
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "AcceptedCredentials",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltDELEGATE",
@@ -16555,43 +15307,7 @@
       "name": "Delegate",
       "rpcName": "delegate",
       "doc": "A ledger object representing permissions an account has delegated to another account. \\sa keylet::delegate",
-      "fields": [
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Authorize",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Permissions",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "DestinationNode",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltVAULT",
@@ -16600,113 +15316,7 @@
       "name": "Vault",
       "rpcName": "vault",
       "doc": "A ledger object representing a single asset vault. \\sa keylet::vault",
-      "fields": [
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Data",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "Asset",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "AssetsTotal",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "AssetsAvailable",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "AssetsMaximum",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LossUnrealized",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "YieldUnrealized",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "AssetsDeployed",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "ShareMPTID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "WithdrawalPolicy",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Scale",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LEVersion",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "VaultKind",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "SubscriptionDate",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "RedemptionDate",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltLOAN_BROKER",
@@ -16715,98 +15325,7 @@
       "name": "LoanBroker",
       "rpcName": "loan_broker",
       "doc": "A ledger object representing a loan broker \\sa keylet::loanBroker",
-      "fields": [
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "VaultNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "VaultID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Account",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanSequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Data",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "ManagementFeeRate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerCount",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "DebtTotal",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "DebtMaximum",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "CoverAvailable",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "CoverRateMinimum",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "CoverRateLiquidation",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "DomainID",
-          "optionality": "optional",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltLOAN",
@@ -16815,143 +15334,7 @@
       "name": "Loan",
       "rpcName": "loan",
       "doc": "A ledger object representing a loan between a Borrower and a Loan Broker \\sa keylet::loan",
-      "fields": [
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanBrokerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanBrokerID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanSequence",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Borrower",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanOriginationFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanServiceFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LatePaymentFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "ClosePaymentFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "OverpaymentFee",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "InterestRate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LateInterestRate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "CloseInterestRate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "OverpaymentInterestRate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "StartDate",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PaymentInterval",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "GracePeriod",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousPaymentDueDate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "NextPaymentDueDate",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "PaymentRemaining",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "PeriodicPayment",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PrincipalOutstanding",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "TotalValueOutstanding",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "ManagementFeeOutstanding",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "LoanScale",
-          "optionality": "default",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltSPONSORSHIP",
@@ -16960,53 +15343,7 @@
       "name": "Sponsorship",
       "rpcName": "sponsorship",
       "doc": "A ledger object representing a sponsorship. \\sa keylet::sponsorship",
-      "fields": [
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Sponsee",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "FeeAmount",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "MaxFee",
-          "optionality": "optional",
-          "mptSupported": false
-        },
-        {
-          "name": "RemainingOwnerCount",
-          "optionality": "default",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "SponseeNode",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     },
     {
       "tag": "ltTRANSACTION_PROPOSAL",
@@ -17015,38 +15352,7 @@
       "name": "TransactionProposal",
       "rpcName": "transaction_proposal",
       "doc": "A ledger object holding a pending transaction proposal. The proposed transaction is stored unsigned in ProposedTransaction, and signatures accumulate on it over time. It becomes fully signed either from a single signature by its own Account (or that account's Delegate), or once the weight collected in its Signers field meets that account's quorum. At that point the stored transaction is one that anyone may copy and submit. \\sa keylet::txProposal",
-      "fields": [
-        {
-          "name": "PreviousTxnID",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "PreviousTxnLgrSeq",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Owner",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "ProposedTransaction",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "Expiration",
-          "optionality": "required",
-          "mptSupported": false
-        },
-        {
-          "name": "OwnerNode",
-          "optionality": "required",
-          "mptSupported": false
-        }
-      ]
+      "fields": []
     }
   ],
   "features": [
